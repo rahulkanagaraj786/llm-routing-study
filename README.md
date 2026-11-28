@@ -30,22 +30,23 @@ Gradient boosting saved 3.2% and the fine-tuned text encoder (ModernBERT-base) 4
 **RQ2. Does that trade-off hold on kinds of questions the router never saw?** No. A router
 trained only on knowledge questions (SimpleQA, GPQA, MMLU-Pro without math and computer
 science) keeps its trade-off on new questions of those kinds, but not on coding, math or
-very hard questions (HLE). Details: `docs/RQ2_RESULTS.md`.
+very hard questions (HLE). It was tested in five experiments, all with the logistic
+regression router. Details: `docs/RQ2_RESULTS.md`.
 
-- **Primary result (declared in advance):** on LiveCodeBench at the 3-point target it sent all
-  1,055 coding questions to Flash and lost 26.45 points (23.72 to 29.22). On its own
-  source-pool test questions it saved 28.9% for 2.42 points.
-- **New topics (MMLU-Pro law, history and philosophy held out):** 7.03 points lost, far less
-  than on new kinds of task.
-- **A few labelled coding questions (10 to 400):** re-tuning only the cutoff saves 12 to 17% but
-  loses 3.7 to 5.1 points; retraining makes the router send coding to GPT-5 (1.4% saved or
-  less). No number of labels up to 400 meets the pre-declared success rule.
-- **Warning signs that need no answers:** the loss passes 3 points once 2.5% of traffic is
-  coding, but the best of four label-free signals flag most batches only from 10% coding,
-  and three of them nearly all from 25%. Meanwhile the bill falls, so cost alone would read
-  the shift as good news.
-- **A fall-back rule** (send questions with many unseen words to GPT-5) flags only 0.9% of
-  coding questions and does not help.
+1. **New kinds of task (the primary result, declared in advance).** On LiveCodeBench at the
+   3-point target the router sent all 1,055 coding questions to Flash and lost 26.45 points
+   (23.72 to 29.22). On its own source-pool test questions it saved 28.9% for 2.42 points.
+2. **New topics.** Trained without MMLU-Pro law, history and philosophy, a router lost 7.03
+   points on those subjects: far less than on new kinds of task.
+3. **A few labelled coding questions (10 to 400).** Re-tuning only the cutoff saves 12 to 17%
+   but loses 3.7 to 5.1 points; retraining makes the router send coding to GPT-5 (1.4% saved
+   or less). No number of labels up to 400 meets the pre-declared success rule.
+4. **Warning signs without answers.** The loss passes 3 points once 2.5% of traffic is
+   coding, but the best of four label-free signals flag most batches only from 10% coding,
+   and three of them nearly all from 25%. Meanwhile the bill falls, so cost alone would read
+   the shift as good news.
+5. **A fall-back rule for unfamiliar questions.** Sending questions with many unseen words to
+   GPT-5 flags only 0.9% of coding questions and does not help.
 
 ## Reproducing the study
 
@@ -114,19 +115,26 @@ Repeat for `gbm` and `encoder`. Results: `results/final/<model>/`, write-up in
 
 ```bash
 python scripts/05_dev_compare.py logistic --source-pool   # settings, from the source pool only
-python rq2/run_rq2_transfer.py logistic --unlock-final    # A and A2
+
+# Experiments 1 and 2: new kinds of task and new topics (one run)
+python rq2/run_rq2_transfer.py logistic --unlock-final
 python rq2/report_rq2.py logistic
 python rq2/posthoc_prompt_statistics.py logistic          # why coding goes to Flash (prompts only)
-python rq2/audit_rq2_b_overlap.py                         # B: frozen question lists (prompts only)
-python rq2/run_rq2_fewshot.py logistic --unlock-final     # B
+
+# Experiment 3: a few labelled coding questions
+python rq2/audit_rq2_b_overlap.py                         # frozen question lists (prompts only)
+python rq2/run_rq2_fewshot.py logistic --unlock-final
 python rq2/report_rq2_b.py logistic
-python rq2/run_rq2_shift.py logistic --unlock-final       # C and C2
+
+# Experiments 4 and 5: warning signs and the fall-back rule (one run)
+python rq2/run_rq2_shift.py logistic --unlock-final
 python rq2/report_rq2_c.py logistic
 ```
 
-Every RQ2 runner also has `--plan` and `--dry-run`. B, C and C2 read A's output files, so A
-comes first. `rq2/README.md` describes the five experiments; results are in
-`results/rq2/logistic/`, write-up in `docs/RQ2_RESULTS.md`.
+Every RQ2 runner also has `--plan` and `--dry-run`. Experiments 3 to 5 reuse the router from
+experiment 1 (its saved predictions and cutoffs), so that run comes first. `rq2/README.md`
+describes the five experiments; results are in `results/rq2/logistic/`, write-up in
+`docs/RQ2_RESULTS.md`.
 
 ### Rerunning the one-time evaluations
 
@@ -138,12 +146,13 @@ compare:
 | Run | Result file to move aside |
 |---|---|
 | RQ1 final evaluation | `results/final/<model>/final_results_rq1.json` |
-| RQ2 A and A2 | `results/rq2/logistic/final_results_rq2.json` |
-| RQ2 B | `results/rq2/logistic/b_fewshot/final_results_rq2_b.json` |
-| RQ2 C and C2 | `results/rq2/logistic/c_shift/final_results_rq2_c.json` |
+| RQ2 experiments 1 and 2 | `results/rq2/logistic/final_results_rq2.json` |
+| RQ2 experiment 3 | `results/rq2/logistic/b_fewshot/final_results_rq2_b.json` |
+| RQ2 experiments 4 and 5 | `results/rq2/logistic/c_shift/final_results_rq2_c.json` |
 
-B and C also refuse to run if this machine's access log (`logs/data_access.log`, not part of
-the repository) already holds one of their sealed reads; a fresh clone starts without one.
+The runs for experiments 3 to 5 also refuse to start if this machine's access log
+(`logs/data_access.log`, not part of the repository) already holds one of their sealed reads;
+a fresh clone starts without one.
 The development comparison resumes from the rotation files it finds, so move
 `results/dev_selection/<model>/` aside to recompute it.
 
