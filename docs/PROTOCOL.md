@@ -286,7 +286,7 @@ scored a second time on the locked test split with the 499 repaired HLE rows adm
 Also reported for RQ1, from the same frozen decisions: the within-benchmark shuffle
 diagnostic and the workload-mix sensitivity check (both defined in section 9).
 
-## 8. Transfer to held-out benchmarks, RQ2 (workstreams A and A2 settled and run 2026-11-26: log entries 23 and 24)
+## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B designed 2026-11-27 and amended 2026-11-28: log entries 23–26)
 
 > **Settled for workstreams A and A2 on 2026-11-26 (log entry 23).** This replaces the
 > on-hold note of 2026-11-16. It was written and committed before any RQ2 router was
@@ -294,6 +294,10 @@ diagnostic and the workload-mix sensitivity check (both defined in section 9).
 > labelled sample of the new kind of question), C (shifting workloads, and warning signs
 > that need no labels) and C2 (a fall-back rule) are added to this section by their owners
 > before they run. They reuse A's frozen router and may not change it.
+
+> **Workstream B designed on 2026-11-27 (log entry 25) and amended on review on 2026-11-28
+> (log entry 26), both before any B sealed read.** B's own outputs go under
+> `results/rq2/logistic/b_fewshot/`; A's files are only read.
 
 Claim being tested: transfer to held-out coding and math benchmarks, and to HLE. The claim
 is about benchmarks the router never saw, not about training data free of related
@@ -432,6 +436,127 @@ Optional check after freezing: the RQ1 router may be applied once to ARC-AGI v1
 (`--with-arc-agi`), reported as an unused benchmark from the same archive. It is off by
 default. SWE-bench Verified is not evaluated.
 
+### Workstream B: simulated few-shot adaptation on coding (designed 2026-11-27, amended 2026-11-28; not yet run)
+
+B asks: given that A's frozen router fails on LiveCodeBench, how many labelled LiveCodeBench
+**train** questions (`k`) are needed to improve the cost–accuracy trade-off on a held-out
+LiveCodeBench **test** set? This is **simulated** few-shot adaptation (splits are
+hash-stratified by near-duplicate cluster, not chronological). It is not another zero-shot
+transfer test; that is A. Primary RQ2 result remains A's LiveCodeBench result at 3 pp.
+
+Owner: Pravalhika. Algorithm and settings stay logistic regression, C = 0.3 with the
+simple prompt statistics (same as A). Hyperparameters are not re-chosen.
+
+**What was known before B.** B was designed after A's run (log entry 24). A had read every
+LiveCodeBench outcome (all three splits), and its published files give A's predicted gain for
+all 1,055 LiveCodeBench questions, A's results by set and level, and the cutoff chosen with
+hindsight on all LiveCodeBench questions (at most 12.8% saved at 3 points). A's result on the
+same 211 test questions that B scores is also published (all sent to Flash; 87.98% saved,
+27.49 points lost at 3 points): it is B's `k=0` arm. The post-hoc check (log entry 24) showed
+that the prompt-length and code statistics push coding gains below every cutoff.
+LiveCodeBench train and validation outcomes were also used in RQ1's development run and its
+final training. The amendments of log entry 26 were made with all of this known, and before
+any B sealed read.
+
+**Overlap audit (done before this design was locked, label-blind).** Script:
+`rq2/audit_rq2_b_overlap.py`. Near-duplicates use the project rule (character 4-gram TF-IDF
+cosine ≥ 0.85 on normalized question text; `router.splits.near_duplicate_clusters`). Only
+prompt/query text was read; no outcomes or costs. Source side for the audit: selection-pool
+train+val without MMLU-Pro math/CS, **including** rows that `boundary_duplicate_qids()`
+would drop from A's training (so known holdout near-dups are not hidden). Result: zero
+contaminated clusters. Frozen sets (unchanged from the raw LCB splits):
+
+| Set | n | Role |
+|---|---:|---|
+| Label pool (LCB train) | 633 | Only place `k` labels are drawn from |
+| LCB val | 211 | Unused (keeps the labelling budget equal to `k`) |
+| Eval (LCB test) | 211 | Never labelled; fixed exam set |
+
+Artifacts: `results/rq2/logistic/b_fewshot/overlap_audit.json`, `label_pool_qids.json`,
+`eval_qids.json`. A's saved coding predictions cover all 211 eval qids. A's published
+files under `results/rq2/logistic/` are not modified.
+
+**Sampling.** Seeds 0…9. For each seed, shuffle the 633 label-pool qids without looking at
+labels; for each `k` take the nested prefix of length `k`.
+`k ∈ {0, 10, 25, 50, 100, 200, 400}`. If the success rule is never met, report “not within
+the tested range,” not “never.”
+
+**Arms** (same LCB label budget `k`, different spend). Documented separately so cutoffs are
+not confused with predictions:
+
+- **`k=0`:** Reuse A's saved predictions and A's **original saved cutoffs**, filtered by qid
+  to the B eval set. Do not re-run A inference. Do not re-select cutoffs.
+- **Retune-only:** Reuse A's saved predictions without re-running inference, but **select a
+  new cutoff** using only the `k` labelled LCB-train questions (and A's saved gains on those
+  qids).
+- **Retrain:** Fit a **separate** B logistic model on source-pool training data plus the `k`
+  labelled LCB-train examples (**no sample reweighting**). Select its cutoff using
+  source-pool validation only (source-domain labels, not extra LCB budget).
+
+| Arm | Predictions | Cutoff |
+|---|---|---|
+| `k=0` | A's saved (qid-filtered) | A's original saved cutoffs |
+| Retune-only | A's saved (qid-filtered) | Newly selected on the `k` LCB-train labels |
+| Retrain | New B model | Selected on source-pool validation |
+
+Cutoff selection (retune-only and retrain) uses `policy.select_cutoff` for each allowance in
+{0, 1, 2, 3, 5} pp: minimize recorded cost subject to accuracy loss ≤ allowance on the
+permitted cutoff data; ties as implemented (higher accuracy, then higher cutoff);
+always-GPT-5 is always feasible. Primary headline level: **3 pp**. None of these arms edit
+A's artifacts; retune cutoffs and retrain fits are written only under
+`results/rq2/logistic/b_fewshot/`.
+
+**Metrics on the fixed B eval set.** Accuracy loss (pp) = always-GPT-5 accuracy − router
+accuracy. Gross savings % = 100 × (1 − router cost / always-GPT-5 cost). Share sent to Flash
+is reported separately. Learning curves: mean over the 10 seeds with seed-based t-intervals
+(label-sample variability only; conditional on the fixed eval set). For `k=0` there is no
+seed variability (A's artifact is deterministic).
+
+**Success rule (pre-declared; savings condition added 2026-11-28, log entry 26).** For each
+tested `k` > 0, two one-sided t bounds across the ten seeds, each at α = 0.05/7 (the
+Bonferroni share set for the seven grid points; six values of `k` > 0 are tested, so this is
+slightly conservative): an upper bound on mean retrain test loss and a lower bound on mean
+retrain test savings. The smallest `k` whose loss bound is ≤ 3 pp **and** whose savings bound
+is above 0 is reported; if none, “not within tested range.” The savings condition follows the
+reading rule of this section: a router that sends every coding question to GPT-5 loses
+nothing but saves nothing, and does not count as a success. Always also plot loss and
+savings versus `k` for both arms.
+
+**Reading (added 2026-11-28).** For each arm, `k` and target level, each seed's router is also
+read with the reading rule of this section, using its own bootstrap over eval duplicate
+groups; the tables report how many of the ten seeds hold (loss within the target and clear
+savings). `k=0` is read the same way.
+
+**Cross-checks (added 2026-11-28; recorded, never gating).** (a) `k=0` must reproduce A's
+published result on the same 211 test questions (`analyses.transfer_router_vs_rq1_router` in
+A's result file) at every level. (b) A refit on source training questions alone must
+reproduce A's saved gains on the label pool and the eval set (to 1e-9), which shows the
+retrain arm starts from A's router. Both are written to the result file with their
+differences; a mismatch is reported, not hidden, and does not stop the run.
+
+**Test-cluster bootstrap (headline `k=0` and the success-selected `k`, if any).** Resample
+eval near-duplicate clusters with replacement; apply the same resample to all ten
+seed-specific routers and always-GPT-5; average the ten seed losses each replicate. This
+is uncertainty for the reported ten-seed mean, kept separate from seed intervals. The table
+shows the point estimate (A's observed loss at `k=0`, the ten-seed mean at the selected `k`)
+with the bootstrap interval.
+
+**Running B.** Design must be in this section before any unlock (this paragraph). Scripts
+(added with this design; only the label-blind audit had been run): `rq2/run_rq2_fewshot.py`
+and `rq2/report_rq2_b.py`, with `--plan`, `--dry-run` and `--unlock-final`. Dry-run must not
+read sealed LiveCodeBench test outcomes (it reads no LiveCodeBench rows at all). Unlock runs
+once after team go-ahead and refuses if
+`results/rq2/logistic/b_fewshot/final_results_rq2_b.json` already exists or if
+`logs/data_access.log` already holds a B sealed read (purpose `final:rq2_b:<model>:`), so a
+crashed run cannot be quietly repeated. Everything that needs no outcome is loaded and
+checked before the two sealed reads, and the run copies its sealed-read lines into the
+result file, as A does. Output: `results/rq2/logistic/b_fewshot/` (dry-run twin under
+`results/rq2_dryrun/logistic/b_fewshot/`). Results write-up: `docs/RQ2_RESULTS.md`
+(Workstream B section).
+
+Out of scope for this run: retrain+retune as a third arm; math/HLE few-shot curves; other
+model families; changing A's published results.
+
 ## 9. Metrics and uncertainty
 
 - Accuracy = mean selected correctness. Cost = sum of selected recorded costs.
@@ -484,10 +609,11 @@ Still open:
 3. ~~The team's go-ahead to run `scripts/07_final_eval.py --unlock-final`.~~ Closed
    2026-11-20: all three final evaluations have been run (log entries 10, 17 and 18).
 
-Status (2026-11-26): each of the three routers has been evaluated once on the locked test
+Status (2026-11-28): each of the three routers has been evaluated once on the locked test
 split (log entries 10, 17 and 18), and logistic regression is the primary model (log
 entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and run once
-(log entry 24); workstreams B, C and C2 are not yet designed.
+(log entry 24). Workstream B is designed (log entries 25 and 26) and not yet unlocked; C and
+C2 are not yet designed.
 
 ## Deviation log
 
@@ -736,3 +862,30 @@ entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and 
     `scripts/07_final_eval.py`, which said RQ2's design was still being decided, now points
     to `rq2/` (no code changed). Nothing about either router, its cutoffs or the scored
     questions changed after the run.
+
+25. 2026-11-27, RQ2 workstream B design. Written into section 8 before any B unlock.
+    Simulated few-shot adaptation on LiveCodeBench only: nested `k` labels from LCB train,
+    eval on LCB test, LCB val unused; arms retune-only (A's saved predictions) and retrain
+    (new fit; cutoffs on source-pool validation); `k=0` reuses A's saved predictions and
+    original saved cutoffs by qid; retune-only reuses A's saved predictions but selects a
+    new cutoff on the `k` labels. Label-blind overlap audit (`rq2/audit_rq2_b_overlap.py`)
+    found zero contaminated clusters; frozen qid lists are in
+    `results/rq2/logistic/b_fewshot/`. A's artifacts are not modified. B is not yet run.
+
+26. 2026-11-28, RQ2 workstream B design amended on review (Rahul), before any B sealed read
+    (`logs/data_access.log` has no `final:rq2_b:` line). (a) The success rule also requires
+    savings: a one-sided lower bound on mean retrain savings above 0, at the same α as the
+    loss bound, so that a router sending every coding question to GPT-5 cannot count as a
+    success; α stays 0.05/7 with six values of `k` > 0 tested. (b) Each seed's router is also
+    read with the section 8 reading rule. (c) Two recorded, non-gating cross-checks: `k=0`
+    against A's published 211-question result, and a source-only refit against A's saved
+    gains. (d) The unlock refuses if a B sealed read is already on record, checks everything
+    that needs no outcome before its two sealed reads, and copies its sealed-read lines into
+    the result file. (e) The overlap audit now writes an access-log line (prompts only); it
+    was rerun and reproduced the three frozen files byte for byte. (f) A's settled note at
+    the top of section 8, reworded in the design commit, is restored word for word, with B's
+    note below it. (g) A "what was known before B" paragraph is added. Smaller fixes: the
+    bootstrap table shows point estimates, report labels come from the result file, missing
+    questions stop the run with a message instead of an `assert`, and the rehearsal builds
+    its question set once. The question sets, `k` grid, seeds, arms and model settings are
+    unchanged.
