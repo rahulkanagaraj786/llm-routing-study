@@ -2,8 +2,8 @@
 
 RQ2 asks: does the cost and accuracy trade-off still hold on kinds of questions the router
 never saw in training? The design is in `docs/PROTOCOL.md` section 8. RQ2 evaluates logistic
-regression only. Results of A and A2: `docs/RQ2_RESULTS.md`. Workstream B design: section 8
-(log entries 25 and 26); not yet unlocked.
+regression only. Results of A and A2: `docs/RQ2_RESULTS.md`. Workstream B: section 8 (log entries
+25 to 27), run once on 2026-11-28; results in the same file.
 
 ## Workstreams
 
@@ -11,7 +11,7 @@ regression only. Results of A and A2: `docs/RQ2_RESULTS.md`. Workstream B design
 |---|---|---|---|
 | A | One router trained on the source pool only (SimpleQA, GPQA, MMLU-Pro without math and computer science), scored on LiveCodeBench (primary), AIME + LiveMathBench, HLE, and the pool's own test questions (reference). Compared with the RQ1 router on the same questions; ranking-versus-cutoff diagnostic | Rahul | run once, 2026-11-26 |
 | A2 | The same recipe trained without MMLU-Pro law, history and philosophy: new topics (those subjects) against new kinds of task (coding, math, HLE) | Rahul | run once, 2026-11-26 |
-| B | Simulated few-shot adaptation on LiveCodeBench: retune cutoff using `k` labelled LCB-train questions, or retrain with those labels; score LCB test; compare to A's frozen failure at `k=0` | Pravalhika | designed 2026-11-27, amended 2026-11-28 (overlap audit done); not yet unlocked |
+| B | Simulated few-shot adaptation on LiveCodeBench: retune cutoff using `k` labelled LCB-train questions, or retrain with those labels; score LCB test; compare to A's frozen failure at `k=0` | Pravalhika | run once, 2026-11-28 |
 | C | Shifting workloads, and warning signs that need no labels | Priyanka | to be designed |
 | C2 | Send unfamiliar questions to GPT-5, with the threshold set on source data only | Priyanka | to be designed |
 
@@ -38,7 +38,7 @@ nothing about the real targets is seen. The real run fits both routers, freezes 
 cutoffs, scores every set once, computes the comparisons and diagnostics from the frozen
 decisions, and refuses to run a second time. Output: `results/rq2/logistic/`.
 
-## Workstream B (designed; runner not unlocked yet)
+## Workstream B (run once, 2026-11-28)
 
 Overlap audit (prompts only; done):
 
@@ -46,7 +46,7 @@ Overlap audit (prompts only; done):
     # -> results/rq2/logistic/b_fewshot/overlap_audit.json
     #    label_pool_qids.json (633), eval_qids.json (211)
 
-Run (unlock only after team go-ahead):
+Run (the unlock was made once, on 2026-11-28, and refuses to run again):
 
     python rq2/run_rq2_fewshot.py logistic --plan
     python rq2/run_rq2_fewshot.py logistic --dry-run      # no sealed LCB test outcomes

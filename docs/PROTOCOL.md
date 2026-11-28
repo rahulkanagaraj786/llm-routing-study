@@ -286,7 +286,7 @@ scored a second time on the locked test split with the 499 repaired HLE rows adm
 Also reported for RQ1, from the same frozen decisions: the within-benchmark shuffle
 diagnostic and the workload-mix sensitivity check (both defined in section 9).
 
-## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B designed 2026-11-27 and amended 2026-11-28: log entries 23–26)
+## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B run 2026-11-28: log entries 23–27)
 
 > **Settled for workstreams A and A2 on 2026-11-26 (log entry 23).** This replaces the
 > on-hold note of 2026-11-16. It was written and committed before any RQ2 router was
@@ -296,8 +296,8 @@ diagnostic and the workload-mix sensitivity check (both defined in section 9).
 > before they run. They reuse A's frozen router and may not change it.
 
 > **Workstream B designed on 2026-11-27 (log entry 25) and amended on review on 2026-11-28
-> (log entry 26), both before any B sealed read.** B's own outputs go under
-> `results/rq2/logistic/b_fewshot/`; A's files are only read.
+> (log entry 26), both before any B sealed read; run once on 2026-11-28 (log entry 27).**
+> B's own outputs go under `results/rq2/logistic/b_fewshot/`; A's files are only read.
 
 Claim being tested: transfer to held-out coding and math benchmarks, and to HLE. The claim
 is about benchmarks the router never saw, not about training data free of related
@@ -436,7 +436,7 @@ Optional check after freezing: the RQ1 router may be applied once to ARC-AGI v1
 (`--with-arc-agi`), reported as an unused benchmark from the same archive. It is off by
 default. SWE-bench Verified is not evaluated.
 
-### Workstream B: simulated few-shot adaptation on coding (designed 2026-11-27, amended 2026-11-28; not yet run)
+### Workstream B: simulated few-shot adaptation on coding (designed 2026-11-27, amended 2026-11-28; run once 2026-11-28, log entry 27)
 
 B asks: given that A's frozen router fails on LiveCodeBench, how many labelled LiveCodeBench
 **train** questions (`k`) are needed to improve the cost–accuracy trade-off on a held-out
@@ -612,8 +612,8 @@ Still open:
 Status (2026-11-28): each of the three routers has been evaluated once on the locked test
 split (log entries 10, 17 and 18), and logistic regression is the primary model (log
 entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and run once
-(log entry 24). Workstream B is designed (log entries 25 and 26) and not yet unlocked; C and
-C2 are not yet designed.
+(log entry 24). Workstream B was designed (log entries 25 and 26) and run once (log entry
+27); C and C2 are not yet designed.
 
 ## Deviation log
 
@@ -889,3 +889,17 @@ C2 are not yet designed.
     questions stop the run with a message instead of an `assert`, and the rehearsal builds
     its question set once. The question sets, `k` grid, seeds, arms and model settings are
     unchanged.
+
+27. 2026-11-28, RQ2 workstream B run. `python rq2/run_rq2_fewshot.py logistic --unlock-final`
+    was run once, from local commit `941513b`, which holds the same protocol and scripts as
+    the public merge of pull request 4 (`7f37e5d`; the recorded protocol hash `680bda24ad3a`
+    matches both), with no uncommitted changes at the start. `--plan` was run from that
+    commit; the `--dry-run` was made earlier the same day with the same runner code, before it
+    was committed. The run made two sealed reads (LiveCodeBench train, 633 rows, and test,
+    211 rows), both copied into the result file; there were none before. The result file
+    says `git_dirty: true` only because the runner records its environment after loading
+    data, and loading appends to `logs/data_access.log`, which is tracked in the local copy;
+    no other file had changed. Both cross-checks matched exactly. Result: no `k` up to 400
+    meets the success rule. From `k` = 100 the loss bound is met, but the savings bound is
+    below zero at every `k`: the retrained router sends almost every coding question to
+    GPT-5. Nothing about the design, the question sets or the code changed after the run.

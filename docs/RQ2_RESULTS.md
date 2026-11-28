@@ -10,6 +10,10 @@ committed before the run (log entry 23). The run was made once, on 2026-11-26, f
 statistics, settings chosen in the source-pool development run. The full tables are in
 `results/rq2/logistic/report/tables.md`.
 
+Workstream B (Pravalhika's design, log entry 25, amended on review before its run, log entry
+26) was run once on 2026-11-28 from commit `941513b`, with two sealed reads and none before
+(log entry 27). Its tables are in `results/rq2/logistic/b_fewshot/report/tables.md`.
+
 ## In brief
 
 - **No.** A router trained only on knowledge questions (SimpleQA, GPQA, MMLU-Pro without
@@ -52,6 +56,15 @@ statistics, settings chosen in the source-pool development run. The full tables 
     lines than almost anything it saw, and they contain code, which it almost never saw.
   - With the prompt statistics held at their training averages, the average predicted gain
     on coding would be 0.16 instead of −0.03.
+- **A few labelled coding questions do not fix it (B).** With 10 to 400 labelled coding
+  questions, scored on 211 held-out coding questions at the 3-point target:
+  - Re-tuning only the cutoff saves 12 to 17% from 50 labels on, but loses 3.7 to 5.1
+    points on average, above the target. The router's ranking of coding questions is close
+    to chance, so a new cutoff changes how many go to Flash, not which ones.
+  - Retraining with the labels teaches the router that coding needs GPT-5. From 100 labels
+    on, it sends almost nothing to Flash: under 1 point lost, but 1.4% saved or less.
+  - No `k` meets the pre-declared success rule (loss within the target *and* savings above
+    zero).
 
 ## Workstream A: one router, trained on the source pool only
 
@@ -227,6 +240,59 @@ Differences at 3 points (independent bootstrap, each set resampled on its own):
   - history: 4.71 (−3.61 to 13.95);
   - philosophy: 8.00 (3.10 to 13.64).
 
+## Workstream B: a few labelled coding questions
+
+B asks how many labelled coding questions it takes to repair A's router on coding. It
+draws `k` labelled questions from LiveCodeBench's train split (633) and scores on its test
+split (211), which is never labelled; the validation split is not used. Ten random label
+orders (seeds) give nested samples of `k` = 10, 25, 50, 100, 200 and 400. Two ways to use
+the labels, both at the 3-point target:
+
+- **Re-tune only the cutoff:** keep A's router and its predicted gains, and choose a new
+  cutoff on the `k` labelled questions.
+- **Retrain:** fit a new router on the source training questions plus the `k` labelled ones,
+  with the cutoff chosen on source validation questions, as A's was.
+
+`k` = 0 is A's router on the same 211 questions: everything to Flash, 88.0% saved, 27.49
+points lost. The run reproduced A's published result exactly, and a refit on source
+questions alone reproduced A's saved gains exactly, so both arms start from A's router.
+
+Means over the ten seeds at the 3-point target (in brackets, the 95% interval across seeds,
+which measures only which questions were labelled; "seeds holding" counts seeds whose router
+meets section 8's reading rule on the 211 questions):
+
+| `k` | Re-tune: to Flash | Re-tune: saved | Re-tune: lost (pp) | Holding | Retrain: to Flash | Retrain: saved | Retrain: lost (pp) | Holding |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 41.9% | 37.1% | 11.80 (3.82 to 19.78) | 0 of 10 | 39.6% | 35.8% | 11.56 (2.54 to 20.58) | 2 of 10 |
+| 25 | 5.5% | 6.7% | 2.09 (0.45 to 3.72) | 4 of 10 | 4.2% | 4.4% | 2.18 (0.60 to 3.76) | 1 of 10 |
+| 50 | 9.8% | 11.7% | 3.65 (1.88 to 5.41) | 6 of 10 | 3.6% | 3.9% | 1.94 (0.43 to 3.45) | 3 of 10 |
+| 100 | 13.5% | 16.5% | 5.12 (3.85 to 6.39) | 1 of 10 | 1.4% | 1.4% | 0.76 (−0.27 to 1.78) | 1 of 10 |
+| 200 | 10.8% | 14.2% | 4.60 (3.81 to 5.38) | 2 of 10 | 0.7% | 0.4% | 0.28 (−0.04 to 0.61) | 1 of 10 |
+| 400 | 11.0% | 14.7% | 4.60 (3.88 to 5.31) | 1 of 10 | 0.1% | 0.1% | 0.05 (−0.06 to 0.15) | 0 of 10 |
+
+![Loss and savings against the number of labelled coding questions, for both arms](../results/rq2/logistic/b_fewshot/report/fig1_rq2_b_learning_curves.png)
+
+**The success rule.** Declared before the run: the smallest `k` at which, across the ten
+seeds, the retrained router's loss is shown to be at most 3 points *and* its savings are
+shown to be above zero (one-sided bounds at α = 0.05/7 each). No `k` up to 400 qualifies:
+from 100 labels on, the loss bound is met (2.13 points at `k` = 100), but the savings bound
+is below zero at every `k`. The savings condition was added on review before the run (log
+entry 26). Under the original loss-only rule, `k` = 100 would have been reported as a
+success, for a router that saves 1.4% on coding.
+
+**What the two arms show.**
+- *Re-tuning keeps A's ranking, and the ranking is the problem.* With 50 or more labels, the
+  new cutoff sends 10 to 14% of coding questions to Flash and saves 12 to 17%, but those are
+  not the right questions: it loses 3.7 to 5.1 points, above the target, and the loss does
+  not shrink with more labels. This matches A's diagnostic: even a cutoff chosen in hindsight
+  on all coding questions saves at most 12.8% within 3 points.
+- *Retraining fixes the level, not the order.* With coding questions in its training data,
+  the router learns that coding needs GPT-5, so nearly every coding question clears the
+  cutoff. That is safe, but on coding it amounts to always using GPT-5.
+- *Ten labels are not enough for either arm.* Results depend on which ten questions were
+  labelled: across seeds, losses run from 0 to 27.5 points, some seeds sending everything to
+  GPT-5 and others everything to Flash.
+
 ## What this means
 
 - **For RQ2:** a prompt-only router's savings do not carry over to kinds of questions it
@@ -235,9 +301,11 @@ Differences at 3 points (independent bootstrap, each set resampled on its own):
   questions gives no protection there.
 - **For a company:** a router has to be trained on, or at least checked against, the kinds
   of questions it will serve. When the workload changes, the cutoff alone cannot be trusted.
-- **For B** (labelled samples): re-tuning only the cutoff cannot recover much. Even in
-  hindsight it saves at most 12.8% on coding at 3 points, against 35.2% on familiar
-  questions. Expect retraining to be needed.
+- **What labels buy (B):** a few hundred labelled coding questions make the router safe on
+  coding, by retraining it to send coding to GPT-5, but not cheaper. Re-tuning only the
+  cutoff saves a little and still misses the target. For a company, labelling a sample of a
+  new kind of question is a good way to find out that the router needs GPT-5 there; it is
+  not, with these prompt features, a way to keep saving money on it.
 - **For C and C2** (label-free signals and a fall-back rule): the prompt statistics of
   coding questions sit far outside the training range (code indicator 9.5 standard
   deviations above the training mean), so a fall-back rule has a strong, label-free signal
@@ -263,3 +331,9 @@ Differences at 3 points (independent bootstrap, each set resampled on its own):
   does slightly at 1 and 2 points.
 - **Gross savings only.** As in RQ1, recorded costs are used and the router's own running
   cost is not subtracted.
+- **B is a best case for labels.** Its labelled and scored questions come from hash-based
+  splits of the same benchmark, not from earlier and later traffic, and B was designed after
+  A's result on the same 211 questions was published. Its seed intervals cover only which
+  questions were labelled; the 211 scored questions are fixed. The retrained router keeps a
+  cutoff chosen on source questions, by design; re-tuning that cutoff on the labels as well
+  was not tested.
