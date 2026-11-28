@@ -1,7 +1,6 @@
-"""The list of router models in the study, and who owns each.
+"""The list of router models in the study.
 
 Every script (development comparison, selection, final evaluation, reports) reads this list.
-A model that is planned but not written yet has cls=None; its owner fills in the two paths.
 """
 from __future__ import annotations
 
@@ -14,14 +13,14 @@ import importlib
 #                      False = choose the setting in the first rotation and reuse it (slow models)
 FAMILIES = {
     "logistic": dict(
-        order=0, label="Regularized logistic regression", owner="Rahul",
+        order=0, label="Regularized logistic regression",
         cls="router.models:LogisticRouter", grid="router.models:LOGISTIC_GRID", tune_every_rotation=True),
     "gbm": dict(
-        order=1, label="Gradient boosting", owner="Pravalhika Kurapati",
+        order=1, label="Gradient boosting",
         cls="router.gbm:GradientBoostingRouter", grid="router.gbm:GBM_GRID",
         tune_every_rotation=True),
     "encoder": dict(
-        order=2, label="Fine-tuned text encoder (ModernBERT-base)", owner="Priyanka",
+        order=2, label="Fine-tuned text encoder (ModernBERT-base)",
         cls="router.encoder:EncoderRouter", grid="router.encoder:ENCODER_GRID", tune_every_rotation=False),
 }
 
@@ -39,9 +38,6 @@ def names() -> list[str]:
 def check(family: str) -> None:
     if family not in FAMILIES:
         raise SystemExit(f"unknown model '{family}'. Known models: {', '.join(names())}")
-    if FAMILIES[family]["cls"] is None:
-        raise SystemExit(f"'{family}' has not been written yet. Its owner copies src/router/template_model.py, "
-                         "fills it in, and sets cls and grid for it in src/router/registry.py.")
 
 
 def make(family: str, config: dict):

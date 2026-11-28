@@ -1,6 +1,6 @@
 """Threshold routing policy: cutoff selection, fixed-policy evaluation, bootstrap.
 
-Policy family (agreed by the team): choose GPT-5 when gain > cutoff, otherwise Flash.
+Policy family: choose GPT-5 when gain > cutoff, otherwise Flash.
 The cutoff is chosen on calibration/validation data by minimising recorded cost
 subject to accuracy >= always-GPT-5 accuracy - allowance. It is then frozen.
 """

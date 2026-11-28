@@ -3,7 +3,7 @@ out-of-fold decisions of each candidate.
 
   python scripts/06_select_algorithm.py                 # needs the development results of every model in the registry
   python scripts/06_select_algorithm.py --defer gbm     # provisional: compare the others while one is still pending
-  python scripts/06_select_algorithm.py --drop encoder  # team decision that a model will not be run
+  python scripts/06_select_algorithm.py --drop encoder  # record that a model will not be run
   python scripts/06_select_algorithm.py --partial           # descriptive table for those available; no winner
 """
 import sys, json, csv

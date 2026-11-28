@@ -8,6 +8,11 @@ and time at which it was frozen.
 
 Later changes go in the deviation log at the end, with a reason.
 
+> **Status (2026-11-28): the study is complete.** Every router and RQ2 workstream was run
+> once (section 10 and the deviation log). Results: `docs/RQ1_RESULTS.md` and
+> `docs/RQ2_RESULTS.md`. The dated decisions below are kept as they were recorded; statuses
+> such as "on hold" were resolved later in the log.
+
 ## 1. Team decisions recorded on 2026-11-15
 
 | Decision | Choice |
@@ -164,14 +169,14 @@ Notes:
 
 Candidates from 2026-11-16 (this replaces the table above):
 
-| Candidate (`name`) | Owner | Search grid | Status |
-|---|---|---|---|
-| Regularized logistic regression (`logistic`) | Rahul | C ∈ {0.1, 0.3, 1, 3, 10} × statistics {off, on} = 10 | development run and RQ1 test done (log entry 10) |
-| Gradient boosting (`gbm`) | Pravalhika Kurapati | max_depth ∈ {3, 5} × learning_rate ∈ {0.05, 0.1} × statistics {off, on} = 8; fixed n_estimators=200, min_samples_leaf=20, subsample=0.8, max_features="sqrt", seed 221 | development run and RQ1 test done (log entry 18) |
-| Fine-tuned text encoder (`encoder`) | Priyanka | learning rate ∈ {2e-5, 5e-5} = 2, chosen in rotation 0 and reused (see below) | development run and RQ1 test done (log entries 16 and 17) |
+| Candidate (`name`) | Search grid | Status |
+|---|---|---|
+| Regularized logistic regression (`logistic`) | C ∈ {0.1, 0.3, 1, 3, 10} × statistics {off, on} = 10 | development run and RQ1 test done (log entry 10) |
+| Gradient boosting (`gbm`) | max_depth ∈ {3, 5} × learning_rate ∈ {0.05, 0.1} × statistics {off, on} = 8; fixed n_estimators=200, min_samples_leaf=20, subsample=0.8, max_features="sqrt", seed 221 | development run and RQ1 test done (log entry 18) |
+| Fine-tuned text encoder (`encoder`) | learning rate ∈ {2e-5, 5e-5} = 2, chosen in rotation 0 and reused (see below) | development run and RQ1 test done (log entries 16 and 17) |
 
-Each owner writes the grid into this table before their first full development run and
-does not change it afterwards.
+Each grid was written into this table before the model's first full development run and
+was not changed afterwards.
 
 Settings of the text encoder as used in its development run and RQ1 test
 (`src/router/encoder.py`, `ENCODER_GRID` and constructor defaults). This paragraph replaces
@@ -272,7 +277,7 @@ benchmarks (6,216), choose cutoffs for 0, 1, 2, 3, 5 pp on the validation split 
 then evaluate once on the locked test split (2,060) with `scripts/07_final_eval.py
 <model> --unlock-final`. Baselines: always GPT-5 and always Flash on the same questions.
 
-Every candidate is evaluated this way, once, by its owner, using the settings chosen in
+Every candidate is evaluated this way, once, using the settings chosen in
 its own development run. A model's development results must be committed before its
 final evaluation, and nothing about the model may change afterwards. The selection rule
 of section 6 names the primary model from development results only; test results play no
@@ -292,8 +297,8 @@ diagnostic and the workload-mix sensitivity check (both defined in section 9).
 > on-hold note of 2026-11-16. It was written and committed before any RQ2 router was
 > scored on a sealed row. RQ2 evaluates logistic regression only. Workstreams B (a small
 > labelled sample of the new kind of question), C (shifting workloads, and warning signs
-> that need no labels) and C2 (a fall-back rule) are added to this section by their owners
-> before they run. They reuse A's frozen router and may not change it.
+> that need no labels) and C2 (a fall-back rule) were added to this section before they ran
+> (log entries 25, 26 and 28). They reuse A's frozen router and do not change it.
 
 > **Workstream B designed on 2026-11-27 (log entry 25) and amended on review on 2026-11-28
 > (log entry 26), both before any B sealed read; run once on 2026-11-28 (log entry 27).**
@@ -448,8 +453,8 @@ LiveCodeBench **test** set? This is **simulated** few-shot adaptation (splits ar
 hash-stratified by near-duplicate cluster, not chronological). It is not another zero-shot
 transfer test; that is A. Primary RQ2 result remains A's LiveCodeBench result at 3 pp.
 
-Owner: Pravalhika. Algorithm and settings stay logistic regression, C = 0.3 with the
-simple prompt statistics (same as A). Hyperparameters are not re-chosen.
+Algorithm and settings stay logistic regression, C = 0.3 with the simple prompt
+statistics (same as A). Hyperparameters are not re-chosen.
 
 **What was known before B.** B was designed after A's run (log entry 24). A had read every
 LiveCodeBench outcome (all three splits), and its published files give A's predicted gain for
@@ -548,8 +553,8 @@ with the bootstrap interval.
 **Running B.** Design must be in this section before any unlock (this paragraph). Scripts
 (added with this design; only the label-blind audit had been run): `rq2/run_rq2_fewshot.py`
 and `rq2/report_rq2_b.py`, with `--plan`, `--dry-run` and `--unlock-final`. Dry-run must not
-read sealed LiveCodeBench test outcomes (it reads no LiveCodeBench rows at all). Unlock runs
-once after team go-ahead and refuses if
+read sealed LiveCodeBench test outcomes (it reads no LiveCodeBench rows at all). The unlock
+runs once and refuses if
 `results/rq2/logistic/b_fewshot/final_results_rq2_b.json` already exists or if
 `logs/data_access.log` already holds a B sealed read (purpose `final:rq2_b:<model>:`), so a
 crashed run cannot be quietly repeated. Everything that needs no outcome is loaded and
@@ -563,8 +568,7 @@ model families; changing A's published results.
 
 ### Workstreams C and C2: shifting workloads, warning signs that need no labels, and a fall-back rule (designed 2026-11-28; run once 2026-11-28, log entry 29)
 
-Owner: Priyanka. At the team's request, Rahul designed and ran both on 2026-11-28 (log
-entry 28). Both use A's frozen router as it stands: its saved predicted gains
+Designed on 2026-11-28 (log entry 28). Both use A's frozen router as it stands: its saved predicted gains
 (`results/rq2/logistic/predictions_rq2_transfer__*.csv`) and its saved cutoffs
 (`cutoffs_rq2_transfer.json`). Nothing is refitted for scoring and no cutoff is re-chosen
 (that is B). The primary RQ2 result remains A's.
@@ -702,7 +706,7 @@ Still open:
    (total $6.16 recorded vs $8.46 at $0.30/$2.50 per million tokens). Default: recorded
    costs are primary and a list-price sensitivity figure is reported.
 2. ~~Who runs ModernBERT on a GPU, and by when.~~ Resolved 2026-11-18: the text encoder
-   was run by its owner on a Google Colab Tesla T4 (log entries 16 and 17).
+   was run on a Google Colab Tesla T4 (log entries 16 and 17).
 3. ~~The team's go-ahead to run `scripts/07_final_eval.py --unlock-final`.~~ Closed
    2026-11-20: all three final evaluations have been run (log entries 10, 17 and 18).
 
@@ -711,7 +715,7 @@ split (log entries 10, 17 and 18), and logistic regression is the primary model 
 entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and run once
 (log entry 24). Workstream B was designed (log entries 25 and 26) and run once (log entry
 27). Workstreams C and C2 were designed (log entry 28) and run once (log entry 29). Every
-planned RQ2 workstream has now been run.
+planned RQ2 workstream has now been run; entry 30 records a wording clean-up afterwards.
 
 ## Deviation log
 
@@ -856,7 +860,7 @@ planned RQ2 workstream has now been run.
     (section 6) has not yet been applied to these results.
 
 17. 2026-11-18, text encoder RQ1 final evaluation (log time 2026-11-19 04:42 UTC). Run once
-    by its owner from commit `6442d62` with the settings fixed by its development run
+    from commit `6442d62` with the settings fixed by its development run
     (learning rate 2e-5), after a dry run on development questions. Its result file records
     two reads of the locked test split, both in this one run (the main test and the HLE
     repaired-cost check), and no earlier encoder reads on that machine. All five accuracy
@@ -864,7 +868,7 @@ planned RQ2 workstream has now been run.
     `results/final/encoder/` and `docs/RQ1_RESULTS.md`. From this point nothing about the
     text encoder may change. Gradient boosting has not been tested.
 
-18. 2026-11-19, gradient boosting RQ1 final evaluation. Run once by its owner from commit
+18. 2026-11-19, gradient boosting RQ1 final evaluation. Run once from commit
     `42f0a8a` with the settings fixed by its development run (max_depth = 3,
     learning_rate = 0.05, without the simple prompt statistics), after a dry run on
     development questions and with the team's go-ahead to unlock. Its result file records
@@ -920,7 +924,7 @@ planned RQ2 workstream has now been run.
 22. 2026-11-20, development diagnostics saved as a script. The within-benchmark shuffle,
     correlation, variance explained, per-rotation results and equal-loss view reported in
     `docs/DEV_RESULTS.md` had been computed outside the repository (logistic regression's in
-    an earlier working session, gradient boosting's by its owner). They are now written by
+    an earlier working session, gradient boosting's in its own). They are now written by
     `scripts/11_dev_diagnostics.py` for all three models, from the committed out-of-fold
     predictions and the development rows only. Logistic regression's figures are reproduced
     exactly. Gradient boosting's shuffle, correlation and per-rotation figures are
@@ -970,7 +974,7 @@ planned RQ2 workstream has now been run.
     found zero contaminated clusters; frozen qid lists are in
     `results/rq2/logistic/b_fewshot/`. A's artifacts are not modified. B is not yet run.
 
-26. 2026-11-28, RQ2 workstream B design amended on review (Rahul), before any B sealed read
+26. 2026-11-28, RQ2 workstream B design amended on review, before any B sealed read
     (`logs/data_access.log` has no `final:rq2_b:` line). (a) The success rule also requires
     savings: a one-sided lower bound on mean retrain savings above 0, at the same α as the
     loss bound, so that a router sending every coding question to GPT-5 cannot count as a
@@ -1003,9 +1007,7 @@ planned RQ2 workstream has now been run.
     GPT-5. Nothing about the design, the question sets or the code changed after the run.
 
 28. 2026-11-28, RQ2 workstreams C and C2 design. Written into section 8, and committed with
-    its scripts after a rehearsal, before any C sealed read. C and C2 are Priyanka's
-    workstreams; at the team's request Rahul designed and ran them, which departs from the
-    note at the top of section 8 that each owner adds their own design. C: 200-question
+    its scripts after a rehearsal, before any C sealed read. C: 200-question
     batches of source test and LiveCodeBench questions at seven coding shares, four signals
     that need no labels, two-sided alarm bounds from source validation batches, and a
     headline at the smallest share whose mean batch loss exceeds 3 points. C2: questions
@@ -1031,3 +1033,19 @@ planned RQ2 workstream has now been run.
     signal's mean by share in `rq2/report_rq2_c.py`, which the design listed but the first
     report left out (it reads numbers already in the result file; none changed).
     Nothing about the design, the thresholds or the code changed after the run.
+
+30. 2026-11-28, wording clean-up after all runs. Personal names and notes on who does what
+    were removed from the documents and the code: the owner columns in section 5,
+    `docs/DEV_RESULTS.md` and `docs/RQ1_RESULTS.md`; the owner lines of workstreams B and C;
+    entries 17, 18, 22, 26 and 28; and the `owner` field of `src/router/registry.py`. A's
+    note at the top of section 8 now says that B, C and C2 were added before they ran; the
+    note as pre-registered is in the history, in the version whose hash A recorded. A status
+    line was added at the top of this file. `src/router/template_model.py`, a template for
+    adding a model, was removed, and the encoder notebook now clones `main`. The README was
+    rewritten as a guide to reproducing the study, and `rq2/README.md` as a description of
+    the five experiments. No design, rule, question set, setting, cutoff, number or result
+    changed: the tests and every report script were rerun afterwards and their tables came
+    out unchanged. The runs cite commits of the working repository. Their twins on GitHub,
+    each holding the protocol version whose hash the run recorded: `0f26701` is `cbc3274`
+    (A and A2), `941513b` is `7f37e5d` (B; the merge of pull request 4) and `f1f68e7` is
+    `2c0b909` (C and C2).

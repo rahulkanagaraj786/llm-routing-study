@@ -10,14 +10,13 @@ committed before the run (log entry 23). The run was made once, on 2026-11-26, f
 statistics, settings chosen in the source-pool development run. The full tables are in
 `results/rq2/logistic/report/tables.md`.
 
-Workstream B (Pravalhika's design, log entry 25, amended on review before its run, log entry
+Workstream B (designed in log entry 25 and amended on review before its run, log entry
 26) was run once on 2026-11-28 from commit `941513b`, with two sealed reads and none before
 (log entry 27). Its tables are in `results/rq2/logistic/b_fewshot/report/tables.md`.
 
-Workstreams C and C2 (Priyanka's; designed and run by Rahul at the team's request, log entry
-28) were committed before their run and run once on 2026-11-28 from commit `f1f68e7` with no
-uncommitted changes, with four sealed reads and none before (log entry 29). Their tables are
-in `results/rq2/logistic/c_shift/report/tables.md`.
+Workstreams C and C2 (designed in log entry 28) were committed before their run and run once
+on 2026-11-28 from commit `f1f68e7` with no uncommitted changes, with four sealed reads and
+none before (log entry 29). Their tables are in `results/rq2/logistic/c_shift/report/tables.md`.
 
 ## In brief
 

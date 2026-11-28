@@ -9,15 +9,15 @@ are development estimates, not final results. The locked test results are in
 Source files: `results/dev_selection/<model>/`, `results/dev_selection/selection.json`,
 `results/dev_selection/diagnostics.json` (written by `scripts/11_dev_diagnostics.py`),
 `results/dev_selection/dev_tradeoff.png`.
-Procedure: `docs/PROTOCOL.md` section 6. Commands: `README.md`, "Running a model".
+Procedure: `docs/PROTOCOL.md` section 6. Commands: `README.md`, "Reproducing the study".
 
-## Status of the three models
+## The three models
 
-| Model | Owner | Development run |
-|---|---|---|
-| Regularized logistic regression | Rahul | done, below |
-| Gradient boosting | Pravalhika Kurapati | done, below |
-| Fine-tuned text encoder (ModernBERT-base) | Priyanka | done, below |
+| Model | Development run |
+|---|---|
+| Regularized logistic regression | 2026-11-16, below |
+| Gradient boosting | 2026-11-18, below |
+| Fine-tuned text encoder (ModernBERT-base) | 2026-11-18, below |
 
 Selected model: **logistic regression**, named on 2026-11-20 from these development results
 only (see "Selection" below). Test results played no part in that choice.

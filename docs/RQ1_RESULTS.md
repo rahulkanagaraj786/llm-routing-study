@@ -8,11 +8,11 @@ benchmarks), after its settings were fixed in its development run and its cutoff
 tuned on the validation split and frozen. Full tables and figures per model are in
 `results/final/<model>/report/`.
 
-| Model | Owner | RQ1 test |
-|---|---|---|
-| Regularized logistic regression | Rahul | run on 2026-11-16, below |
-| Gradient boosting | Pravalhika Kurapati | run on 2026-11-19, below |
-| Fine-tuned text encoder (ModernBERT-base) | Priyanka | run on 2026-11-18, below |
+| Model | RQ1 test |
+|---|---|
+| Regularized logistic regression | run on 2026-11-16, below |
+| Gradient boosting | run on 2026-11-19, below |
+| Fine-tuned text encoder (ModernBERT-base) | run on 2026-11-18, below |
 
 A side-by-side comparison of the three models is at the end of this page.
 
