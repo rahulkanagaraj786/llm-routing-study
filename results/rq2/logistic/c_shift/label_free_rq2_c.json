@@ -1,0 +1,394 @@
+{
+  "note": "Computed before any outcome was read (phase 1).",
+  "mode": "final",
+  "batch_size": 200,
+  "n_batches": 1000,
+  "n_calibration": 2000,
+  "seed": 221,
+  "shares": [
+    0.0,
+    0.025,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1.0
+  ],
+  "a_cutoff_3pp": 0.10065341131270045,
+  "refit_cross_check": {
+    "max_abs_diff_by_set": {
+      "source_test": 0.0,
+      "code": 0.0,
+      "math": 0.0,
+      "hle": 0.0
+    },
+    "atol": 1e-09,
+    "match": true
+  },
+  "c2": {
+    "score": "unseen_word_rate",
+    "percentile": 95.0,
+    "threshold": 0.3333333333333333,
+    "share_flagged_on_source_validation": 0.046153846153846156,
+    "n_source_validation": 1430
+  },
+  "alarm_bounds": {
+    "percentiles": [
+      0.5,
+      99.5
+    ],
+    "bounds": {
+      "mean_gain": [
+        0.12478604720896601,
+        0.14968122677528012
+      ],
+      "flash_share": [
+        0.315,
+        0.48
+      ],
+      "unseen_word_rate": [
+        0.1395008293271751,
+        0.17320508413864136
+      ],
+      "mean_log_words": [
+        3.4355631070255983,
+        3.78318757997451
+      ]
+    },
+    "calibration_alarm_rate": {
+      "mean_gain": 0.01,
+      "flash_share": 0.0065,
+      "unseen_word_rate": 0.01,
+      "mean_log_words": 0.01
+    }
+  },
+  "sets": {
+    "source_test": {
+      "n": 1406,
+      "share_unfamiliar": 0.05476529160739687,
+      "share_sent_to_flash_3pp": 0.3990042674253201,
+      "mean_gain": 0.1382415664805741,
+      "mean_unseen_word_rate": 0.16094153183580598,
+      "mean_log_words": 3.599219812292463
+    },
+    "code": {
+      "n": 1055,
+      "share_unfamiliar": 0.009478672985781991,
+      "share_sent_to_flash_3pp": 1.0,
+      "mean_gain": -0.033985756412086975,
+      "mean_unseen_word_rate": 0.2003944491332437,
+      "mean_log_words": 5.81918201909275
+    },
+    "math": {
+      "n": 175,
+      "share_unfamiliar": 0.005714285714285714,
+      "share_sent_to_flash_3pp": 1.0,
+      "mean_gain": 0.03804082115047914,
+      "mean_unseen_word_rate": 0.13419045165185625,
+      "mean_log_words": 4.484761358227271
+    },
+    "hle": {
+      "n": 1631,
+      "share_unfamiliar": 0.05947271612507664,
+      "share_sent_to_flash_3pp": 0.7952176578786021,
+      "mean_gain": 0.06012682677746247,
+      "mean_unseen_word_rate": 0.18804024180657536,
+      "mean_log_words": 4.832274102924876
+    }
+  },
+  "source_validation": {
+    "mean_gain": 0.13641303999849402,
+    "mean_unseen_word_rate": 0.1565203697708033,
+    "mean_log_words": 3.606006016319027
+  },
+  "by_share": {
+    "0": {
+      "n_new_per_batch": 0,
+      "signals": {
+        "mean_gain": {
+          "mean": 0.13834784032621736,
+          "middle95": [
+            0.12880402460496626,
+            0.1481844009944029
+          ]
+        },
+        "flash_share": {
+          "mean": 0.39815,
+          "middle95": [
+            0.34,
+            0.46
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.1608704449138424,
+          "middle95": [
+            0.14804482302338212,
+            0.17414447140980088
+          ]
+        },
+        "mean_log_words": {
+          "mean": 3.5990255520110344,
+          "middle95": [
+            3.4704335683080876,
+            3.7354220188331486
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 0.011,
+        "flash_share": 0.01,
+        "unseen_word_rate": 0.034,
+        "mean_log_words": 0.013,
+        "any": 0.061
+      }
+    },
+    "0.025": {
+      "n_new_per_batch": 5,
+      "signals": {
+        "mean_gain": {
+          "mean": 0.13379997510800945,
+          "middle95": [
+            0.12454458613592023,
+            0.1432295116945308
+          ]
+        },
+        "flash_share": {
+          "mean": 0.415915,
+          "middle95": [
+            0.355,
+            0.475
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.16178414707064945,
+          "middle95": [
+            0.14864096849479633,
+            0.17532309339385624
+          ]
+        },
+        "mean_log_words": {
+          "mean": 3.657163215970449,
+          "middle95": [
+            3.522363921981519,
+            3.794035269137315
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 0.028,
+        "flash_share": 0.018,
+        "unseen_word_rate": 0.048,
+        "mean_log_words": 0.036,
+        "any": 0.11
+      }
+    },
+    "0.05": {
+      "n_new_per_batch": 10,
+      "signals": {
+        "mean_gain": {
+          "mean": 0.12967443105008816,
+          "middle95": [
+            0.1199954047678052,
+            0.1392177003857798
+          ]
+        },
+        "flash_share": {
+          "mean": 0.42809,
+          "middle95": [
+            0.365,
+            0.485
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.16295858091208867,
+          "middle95": [
+            0.14963326790806575,
+            0.1764038389991752
+          ]
+        },
+        "mean_log_words": {
+          "mean": 3.711216844867551,
+          "middle95": [
+            3.5837307734738406,
+            3.844672466919631
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 0.158,
+        "flash_share": 0.036,
+        "unseen_word_rate": 0.068,
+        "mean_log_words": 0.153,
+        "any": 0.304
+      }
+    },
+    "0.1": {
+      "n_new_per_batch": 20,
+      "signals": {
+        "mean_gain": {
+          "mean": 0.12115188067052998,
+          "middle95": [
+            0.11177326208673034,
+            0.13078170926432023
+          ]
+        },
+        "flash_share": {
+          "mean": 0.458695,
+          "middle95": [
+            0.395,
+            0.525
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.16529363579072634,
+          "middle95": [
+            0.1530965015281605,
+            0.17812036679023383
+          ]
+        },
+        "mean_log_words": {
+          "mean": 3.817788252996475,
+          "middle95": [
+            3.6810333537140183,
+            3.948610347599198
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 0.76,
+        "flash_share": 0.224,
+        "unseen_word_rate": 0.125,
+        "mean_log_words": 0.685,
+        "any": 0.888
+      }
+    },
+    "0.25": {
+      "n_new_per_batch": 50,
+      "signals": {
+        "mean_gain": {
+          "mean": 0.0952180343056839,
+          "middle95": [
+            0.08627264250883086,
+            0.1042462676379606
+          ]
+        },
+        "flash_share": {
+          "mean": 0.54912,
+          "middle95": [
+            0.495,
+            0.605
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.1709933230119271,
+          "middle95": [
+            0.15891259446544787,
+            0.1837828737223691
+          ]
+        },
+        "mean_log_words": {
+          "mean": 4.152866004216905,
+          "middle95": [
+            4.0279299689136225,
+            4.279500048563313
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 1.0,
+        "flash_share": 0.99,
+        "unseen_word_rate": 0.352,
+        "mean_log_words": 1.0,
+        "any": 1.0
+      }
+    },
+    "0.5": {
+      "n_new_per_batch": 100,
+      "signals": {
+        "mean_gain": {
+          "mean": 0.0522938269549788,
+          "middle95": [
+            0.04489268176871511,
+            0.05954421169176389
+          ]
+        },
+        "flash_share": {
+          "mean": 0.6987899999999999,
+          "middle95": [
+            0.655,
+            0.75
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.18086987399590326,
+          "middle95": [
+            0.16971466900175297,
+            0.19150186767141275
+          ]
+        },
+        "mean_log_words": {
+          "mean": 4.707887938493822,
+          "middle95": [
+            4.604061518382757,
+            4.809848154840467
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 1.0,
+        "flash_share": 1.0,
+        "unseen_word_rate": 0.912,
+        "mean_log_words": 1.0,
+        "any": 1.0
+      }
+    },
+    "1": {
+      "n_new_per_batch": 200,
+      "signals": {
+        "mean_gain": {
+          "mean": -0.034016553519009125,
+          "middle95": [
+            -0.03569748216371612,
+            -0.03253475851600744
+          ]
+        },
+        "flash_share": {
+          "mean": 1.0,
+          "middle95": [
+            1.0,
+            1.0
+          ]
+        },
+        "unseen_word_rate": {
+          "mean": 0.2005617524299307,
+          "middle95": [
+            0.1944162292682578,
+            0.20685885795327394
+          ]
+        },
+        "mean_log_words": {
+          "mean": 5.819807472873369,
+          "middle95": [
+            5.778709668525105,
+            5.863268627466243
+          ]
+        }
+      },
+      "alarm_rate": {
+        "mean_gain": 1.0,
+        "flash_share": 1.0,
+        "unseen_word_rate": 1.0,
+        "mean_log_words": 1.0,
+        "any": 1.0
+      }
+    }
+  },
+  "batches_sha256": "ffa79a8810c711a33e9038ad158e223dc77bb06dc72c182d465aa3e6fcf21fe9",
+  "first_share_flagging_90pct": {
+    "mean_gain": 0.25,
+    "flash_share": 0.25,
+    "unseen_word_rate": 0.5,
+    "mean_log_words": 0.25,
+    "any": 0.25
+  }
+}

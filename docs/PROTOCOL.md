@@ -286,7 +286,7 @@ scored a second time on the locked test split with the 499 repaired HLE rows adm
 Also reported for RQ1, from the same frozen decisions: the within-benchmark shuffle
 diagnostic and the workload-mix sensitivity check (both defined in section 9).
 
-## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B run 2026-11-28; C and C2 designed 2026-11-28: log entries 23–28)
+## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B, C and C2 run 2026-11-28: log entries 23–29)
 
 > **Settled for workstreams A and A2 on 2026-11-26 (log entry 23).** This replaces the
 > on-hold note of 2026-11-16. It was written and committed before any RQ2 router was
@@ -299,8 +299,9 @@ diagnostic and the workload-mix sensitivity check (both defined in section 9).
 > (log entry 26), both before any B sealed read; run once on 2026-11-28 (log entry 27).**
 > B's own outputs go under `results/rq2/logistic/b_fewshot/`; A's files are only read.
 
-> **Workstreams C and C2 designed on 2026-11-28 (log entry 28), before any C sealed read.**
-> Their outputs go under `results/rq2/logistic/c_shift/`; A's files are only read.
+> **Workstreams C and C2 designed on 2026-11-28 (log entry 28), before any C sealed read;
+> run once on 2026-11-28 (log entry 29).** Their outputs go under
+> `results/rq2/logistic/c_shift/`; A's files are only read.
 
 Claim being tested: transfer to held-out coding and math benchmarks, and to HLE. The claim
 is about benchmarks the router never saw, not about training data free of related
@@ -560,7 +561,7 @@ result file, as A does. Output: `results/rq2/logistic/b_fewshot/` (dry-run twin 
 Out of scope for this run: retrain+retune as a third arm; math/HLE few-shot curves; other
 model families; changing A's published results.
 
-### Workstreams C and C2: shifting workloads, warning signs that need no labels, and a fall-back rule (designed 2026-11-28; not yet run)
+### Workstreams C and C2: shifting workloads, warning signs that need no labels, and a fall-back rule (designed 2026-11-28; run once 2026-11-28, log entry 29)
 
 Owner: Priyanka. At the team's request, Rahul designed and ran both on 2026-11-28 (log
 entry 28). Both use A's frozen router as it stands: its saved predicted gains
@@ -709,7 +710,8 @@ Status (2026-11-28): each of the three routers has been evaluated once on the lo
 split (log entries 10, 17 and 18), and logistic regression is the primary model (log
 entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and run once
 (log entry 24). Workstream B was designed (log entries 25 and 26) and run once (log entry
-27). Workstreams C and C2 were designed (log entry 28) and are not yet run.
+27). Workstreams C and C2 were designed (log entry 28) and run once (log entry 29). Every
+planned RQ2 workstream has now been run.
 
 ## Deviation log
 
@@ -1012,3 +1014,18 @@ entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and 
     and written before the four sealed reads. Which parts were planned before A's run and
     which were added after A's and B's results is listed in the section ("What was known
     before C and C2").
+
+29. 2026-11-28, RQ2 workstreams C and C2 run. `python rq2/run_rq2_shift.py logistic
+    --unlock-final` was run once, from commit `f1f68e7` (the design and scripts of log entry
+    28) with no uncommitted changes, after `--plan` from that commit and a `--dry-run` made
+    earlier with the same runner code. The run recorded its environment before loading any
+    data (`git_dirty: false`). Phase 1 wrote the C2 threshold (33.3%), the alarm bounds, the
+    per-question scores and every batch's alarms before the four sealed reads (source test
+    1,406 rows, LiveCodeBench 1,055, math 175, HLE 1,631), which are copied into the result
+    file; there were none before. The refit reproduced A's saved gains exactly. Results: the
+    mean batch loss passes 3 points at a 2.5% coding share, where the signals flag 1.8 to
+    4.8% of batches; C2 flags 0.9% of coding questions and fails its success rule (criteria
+    a and c). Added after the results were known: a check that recomputed the unseen-word
+    rate of two prompts (text only; both matched), and the explanation in
+    `docs/RQ2_RESULTS.md` of why the rate misses coding, from the saved per-question scores.
+    Nothing about the design, the thresholds or the code changed after the run.

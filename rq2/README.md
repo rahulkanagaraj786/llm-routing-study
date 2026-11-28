@@ -4,7 +4,7 @@ RQ2 asks: does the cost and accuracy trade-off still hold on kinds of questions 
 never saw in training? The design is in `docs/PROTOCOL.md` section 8. RQ2 evaluates logistic
 regression only. Results of A and A2: `docs/RQ2_RESULTS.md`. Workstream B: section 8 (log entries
 25 to 27), run once on 2026-11-28; results in the same file. Workstreams C and C2: section 8
-(log entry 28), designed 2026-11-28.
+(log entries 28 and 29), run once on 2026-11-28; results in the same file.
 
 ## Workstreams
 
@@ -13,8 +13,8 @@ regression only. Results of A and A2: `docs/RQ2_RESULTS.md`. Workstream B: secti
 | A | One router trained on the source pool only (SimpleQA, GPQA, MMLU-Pro without math and computer science), scored on LiveCodeBench (primary), AIME + LiveMathBench, HLE, and the pool's own test questions (reference). Compared with the RQ1 router on the same questions; ranking-versus-cutoff diagnostic | Rahul | run once, 2026-11-26 |
 | A2 | The same recipe trained without MMLU-Pro law, history and philosophy: new topics (those subjects) against new kinds of task (coding, math, HLE) | Rahul | run once, 2026-11-26 |
 | B | Simulated few-shot adaptation on LiveCodeBench: retune cutoff using `k` labelled LCB-train questions, or retrain with those labels; score LCB test; compare to A's frozen failure at `k=0` | Pravalhika | run once, 2026-11-28 |
-| C | Shifting workloads: LiveCodeBench questions mixed into the source test questions at seven shares, in batches of 200; four warning signals that need no answers, with alarm bounds set on source validation batches | Priyanka (designed and run by Rahul) | designed 2026-11-28; not yet run |
-| C2 | Send unfamiliar questions (unseen-word rate above the 95th percentile of source validation) to GPT-5; everything else follows A's router | Priyanka (designed and run by Rahul) | designed 2026-11-28; not yet run |
+| C | Shifting workloads: LiveCodeBench questions mixed into the source test questions at seven shares, in batches of 200; four warning signals that need no answers, with alarm bounds set on source validation batches | Priyanka (designed and run by Rahul) | run once, 2026-11-28 |
+| C2 | Send unfamiliar questions (unseen-word rate above the 95th percentile of source validation) to GPT-5; everything else follows A's router | Priyanka (designed and run by Rahul) | run once, 2026-11-28 |
 
 **Primary RQ2 result:** A's router on LiveCodeBench at the 3-point target level, next to
 the same router on the source pool's test questions. Everything else is secondary. The
@@ -58,7 +58,7 @@ Run (the unlock was made once, on 2026-11-28, and refuses to run again):
 Output: `results/rq2/logistic/b_fewshot/` (dry-run twin under `results/rq2_dryrun/logistic/b_fewshot/`).
 Do not modify A's files in `results/rq2/logistic/`.
 
-## Workstreams C and C2
+## Workstreams C and C2 (run once, 2026-11-28)
 
     python rq2/run_rq2_shift.py logistic --plan           # question counts; reads no outcomes
     python rq2/run_rq2_shift.py logistic --dry-run        # rehearsal on source-pool development questions

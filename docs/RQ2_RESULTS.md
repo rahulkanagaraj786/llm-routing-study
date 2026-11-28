@@ -14,6 +14,11 @@ Workstream B (Pravalhika's design, log entry 25, amended on review before its ru
 26) was run once on 2026-11-28 from commit `941513b`, with two sealed reads and none before
 (log entry 27). Its tables are in `results/rq2/logistic/b_fewshot/report/tables.md`.
 
+Workstreams C and C2 (Priyanka's; designed and run by Rahul at the team's request, log entry
+28) were committed before their run and run once on 2026-11-28 from commit `f1f68e7` with no
+uncommitted changes, with four sealed reads and none before (log entry 29). Their tables are
+in `results/rq2/logistic/c_shift/report/tables.md`.
+
 ## In brief
 
 - **No.** A router trained only on knowledge questions (SimpleQA, GPQA, MMLU-Pro without
@@ -65,6 +70,17 @@ Workstream B (Pravalhika's design, log entry 25, amended on review before its ru
     on, it sends almost nothing to Flash: under 1 point lost, but 1.4% saved or less.
   - No `k` meets the pre-declared success rule (loss within the target *and* savings above
     zero).
+- **Warning signs without answers come too late (C).** In batches of 200 familiar
+  questions with coding questions mixed in, the router's loss passes 3 points at a 2.5%
+  coding share (5 questions in 200). There, four signals that need no answers flag only 2
+  to 5% of batches, against 1 to 3% false alarms. The router's average predicted gain and the
+  prompt length flag most batches from 10% coding, and every signal but one flags at least
+  90% of batches from 25% coding, by which point 8.5 points are lost. Meanwhile the bill
+  *falls* as coding comes in, so a cost dashboard would read the shift as good news.
+- **The planned fall-back rule does not help (C2).** Sending questions with an unusually
+  high unseen-word rate to GPT-5 flags only 0.9% of coding questions: coding problems are
+  written in ordinary English. The rule costs about 1 point of savings on familiar
+  questions and fails its pre-declared success rule.
 
 ## Workstream A: one router, trained on the source pool only
 
@@ -293,6 +309,94 @@ success, for a router that saves 1.4% on coding.
   labelled: across seeds, losses run from 0 to 27.5 points, some seeds sending everything to
   GPT-5 and others everything to Flash.
 
+## Workstream C: when the workload shifts
+
+C asks whether a company would notice, without any answers, that its traffic has changed.
+Batches of 200 questions mix the source test questions with LiveCodeBench questions at
+seven shares, 1,000 batches per share. A's frozen router routes them at the 3-point target.
+Four signals need no answers: the router's average predicted gain, the share it sends to
+Flash, the unseen-word rate (the share of a prompt's words that are not in the router's
+vocabulary) and the prompt length. Alarm bounds come from 2,000 batches of source validation
+questions only: a batch outside the middle 99% of those raises that signal's alarm, so each
+signal should give about 1% false alarms. All of this, and every batch's alarms, was
+computed and saved before any outcome was read.
+
+| Coding share | Coding questions per batch | Lost, pp (middle 95% of batches) | Batches above 3 points | Saved |
+|---:|---:|---:|---:|---:|
+| 0% | 0 | 2.43 (−0.50 to 6.00) | 29.5% | 28.9% |
+| 2.5% | 5 | 3.04 (0.00 to 6.01) | 44.7% | 34.7% |
+| 5% | 10 | 3.60 (0.50 to 7.00) | 55.4% | 38.9% |
+| 10% | 20 | 4.82 (1.50 to 8.50) | 81.1% | 46.6% |
+| 25% | 50 | 8.50 (4.00 to 13.00) | 99.0% | 62.7% |
+| 50% | 100 | 14.56 (9.50 to 19.50) | 100% | 76.6% |
+| 100% | 200 | 26.60 (20.99 to 32.00) | 100% | 88.8% |
+
+Share of batches each signal flags:
+
+| Coding share | Average predicted gain | Sent to Flash | Unseen-word rate | Prompt length | Any of the four |
+|---:|---:|---:|---:|---:|---:|
+| 0% (false alarms) | 1.1% | 1.0% | 3.4% | 1.3% | 6.1% |
+| 2.5% | 2.8% | 1.8% | 4.8% | 3.6% | 11.0% |
+| 5% | 15.8% | 3.6% | 6.8% | 15.3% | 30.4% |
+| 10% | 76.0% | 22.4% | 12.5% | 68.5% | 88.8% |
+| 25% | 100% | 99.0% | 35.2% | 100% | 100% |
+| 50% | 100% | 100% | 91.2% | 100% | 100% |
+| 100% | 100% | 100% | 100% | 100% | 100% |
+
+![Share of batches flagged by each signal as the coding share grows](../results/rq2/logistic/c_shift/report/fig1_rq2_c_alarms.png)
+
+**The headline (declared in advance).** The mean batch loss first passes 3 points at a 2.5%
+coding share, as A's numbers predicted. At that share the signals flag 1.8 to 4.8% of
+batches (11.0% for any of the four), little above their false-alarm rates. Each signal
+flags at least 90% of batches only from 25% coding (50% for the unseen-word rate).
+
+**What C shows.**
+- *The signals work, but only for large shifts.* The router's own average gain is the
+  quickest: it flags 76% of batches at 10% coding. Prompt length is close behind (68.5%).
+  The share sent to Flash and the unseen-word rate react later.
+- *The damage starts much earlier.* Five coding questions in 200 already push the average
+  batch past the 3-point target. A monitor that needs most batches to look unusual reacts
+  only once the loss is about 5 points (10% coding) or more.
+- *The bill moves the wrong way.* Savings rise from 28.9% to 46.6% as coding grows from 0 to
+  10%, because every coding question goes to the cheap model. Judged by cost alone, the
+  router looks better as it gets worse.
+- *Even without any shift, small batches are noisy.* At 0% coding, 29.5% of batches already
+  land above 3 points by chance, so checking accuracy batch by batch would also be noisy.
+
+## Workstream C2: sending unfamiliar questions to GPT-5
+
+C2 adds one rule to A's router: a question whose unseen-word rate is above the 95th
+percentile of source validation questions (33.3%) goes to GPT-5; everything else follows A.
+The threshold was set on source questions only and fixed before any outcome was read.
+
+| Set | Flagged | A's router: saved / lost (pp) | With C2: saved / lost (pp) | C2 minus A: saved (pp) | C2 minus A: lost (pp) |
+|---|---:|---:|---:|---:|---:|
+| Source test (familiar) | 5.5% | 28.9% / 2.42 | 27.9% / 2.28 | −1.1 (−1.9 to −0.4) | −0.14 (−0.43 to 0.14) |
+| LiveCodeBench | 0.9% | 88.8% / 26.45 | 87.3% / 25.97 | −1.5 (−2.8 to −0.5) | −0.47 (−0.95 to −0.09) |
+| Math | 0.6% | 54.9% / 13.71 | 54.8% / 13.71 | −0.2 (−0.6 to 0.0) | 0.00 (0.00 to 0.00) |
+| HLE | 5.9% | 46.3% / 15.14 | 43.6% / 13.86 | −2.8 (−3.8 to −1.8) | −1.29 (−1.84 to −0.79) |
+
+At the 3-point target. On the 25%-coding batches, C2 loses 8.27 points on average, against
+8.50 for A.
+
+![C2 on each set at the 3-point target](../results/rq2/logistic/c_shift/report/fig3_rq2_c2_sets.png)
+
+**The success rule (declared in advance)** needed all three: (a) coding within the target
+with C2: *no* (25.97 points lost); (b) the familiar questions still holding under the
+reading rule: *yes*; (c) the 25%-coding batches within the target with savings: *no*. C2
+does not work.
+
+**Why.** The unseen-word rate measures unfamiliar words, not unfamiliar tasks. Coding
+problems are long statements in ordinary English: the median coding question has about 20%
+of its words outside the router's vocabulary. Familiar questions are short, so a single rare
+name moves their rate a lot: almost a third of them score above that coding median, and the
+threshold (33.3%) sits in their tail. So a threshold that flags the most unusual 5% of
+familiar questions flags almost no coding questions. The
+average rate is 0.157 on source validation, 0.200 on coding, 0.188 on HLE and 0.134 on math.
+The signals that did move for coding in C were the router's own average gain and the prompt
+length. A per-question fall-back built on those was not tested; it would need its own
+pre-declared run.
+
 ## What this means
 
 - **For RQ2:** a prompt-only router's savings do not carry over to kinds of questions it
@@ -306,10 +410,14 @@ success, for a router that saves 1.4% on coding.
   cutoff saves a little and still misses the target. For a company, labelling a sample of a
   new kind of question is a good way to find out that the router needs GPT-5 there; it is
   not, with these prompt features, a way to keep saving money on it.
-- **For C and C2** (label-free signals and a fall-back rule): the prompt statistics of
-  coding questions sit far outside the training range (code indicator 9.5 standard
-  deviations above the training mean), so a fall-back rule has a strong, label-free signal
-  to work with.
+- **What monitoring without answers buys (C):** watching the router's own average gain or
+  the prompt length does reveal a change of workload, but only once it is large (10 to 25%
+  of traffic); the accuracy target breaks at 2.5%. Cost cannot be the alarm, because the
+  bill falls as the damage grows. For a company, label-free signals are a useful tripwire
+  for big changes, not a guarantee that the accuracy target still holds.
+- **What a simple fall-back buys (C2):** nothing, with the unseen-word rate as the trigger.
+  Unfamiliar words are not the same as an unfamiliar task. A fall-back would need a trigger
+  that tracks the kind of task, which we did not test.
 
 ## Limits
 
@@ -337,3 +445,14 @@ success, for a router that saves 1.4% on coding.
   questions were labelled; the 211 scored questions are fixed. The retrained router keeps a
   cutoff chosen on source questions, by design; re-tuning that cutoff on the labels as well
   was not tested.
+- **C and C2 were designed after A's and B's results.** The four signals, the mixes and
+  C2's rule were planned before A's run; the batch size, the low shares and the success rule
+  were added afterwards (protocol section 8, "What was known before C and C2"). The loss
+  side of C was predictable from A's numbers. The alarm rates of the average gain and the
+  share sent to Flash could have been computed from A's published outputs, but were not
+  before the design was fixed.
+- **C mixes one new kind of question, in batches of 200.** Larger batches would detect
+  smaller shifts; math and HLE were not mixed. Each signal's alarm is set for about 1% false
+  alarms; combining the four gives about 6%.
+- **C2 tested one score and one threshold.** It says nothing about fall-back rules built on
+  other signals.
