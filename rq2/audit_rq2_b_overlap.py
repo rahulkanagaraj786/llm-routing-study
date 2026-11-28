@@ -63,6 +63,8 @@ def main() -> None:
 
     # Re-cluster source train/val + all LCB with the project near-dup rule (prompts only).
     combined = source + lcb
+    S._log_access("rq2_b:overlap_audit", "prompt text only, no outcomes; source pool train+val and all "
+                  "livecodebench", len(combined))
     cluster_of, pairs = S.near_duplicate_clusters(combined, threshold=THRESHOLD)
 
     source_qids = {r["qid"] for r in source}

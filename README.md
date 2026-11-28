@@ -25,7 +25,7 @@ advantage is above a cutoff. Everything is offline: nothing here calls an LLM.
 | Fine-tuned text encoder (ModernBERT-base)                    | development run and RQ1 test done                  |
 | Model selection, from development results only               | done: logistic regression is the primary model     |
 | RQ2, workstreams A and A2                                    | designed and run once on 2026-11-26                |
-| RQ2, workstream B                                            | designed 2026-11-27; not yet unlocked (`rq2/README.md`) |
+| RQ2, workstream B                                            | designed 2026-11-27, amended 2026-11-28; not run   |
 | RQ2, workstreams C and C2                                    | to be designed (`rq2/README.md`)                   |
 
 Results: `docs/RQ1_RESULTS.md` (all three models on the locked test split, with a

@@ -1,12 +1,14 @@
-"""RQ2 workstream B: simulated few-shot adaptation on LiveCodeBench (PROTOCOL §8, log entry 25).
+"""RQ2 workstream B: simulated few-shot adaptation on LiveCodeBench (PROTOCOL §8, log entries 25 and 26).
 
   python rq2/run_rq2_fewshot.py <model> --plan
-  python rq2/run_rq2_fewshot.py <model> --dry-run        # source-pool rehearsal; no LCB test outcomes
-  python rq2/run_rq2_fewshot.py <model> --unlock-final   # ONCE; refuses if results exist
+  python rq2/run_rq2_fewshot.py <model> --dry-run        # source-pool rehearsal; no LiveCodeBench rows
+  python rq2/run_rq2_fewshot.py <model> --unlock-final   # ONCE; refuses if a B sealed read is on record
 
 k=0: A's saved predictions + A's original saved cutoffs (qid-filtered).
 Retune-only: A's saved predictions; new cutoff on k labelled LCB-train questions.
 Retrain: new fit on source train + k LCB-train; cutoffs on source-pool validation only.
+Success (retrain, 3 pp): the smallest k > 0 whose one-sided t bounds across seeds show mean
+loss <= 3 pp and mean savings > 0, each at alpha = 0.05/7.
 
 Output: results/rq2/logistic/b_fewshot/ (dry-run: results/rq2_dryrun/logistic/b_fewshot/).
 Does not modify A's files under results/rq2/logistic/.
@@ -28,9 +30,11 @@ DESIGN_SETTLED = True
 K_GRID = (0, 10, 25, 50, 100, 200, 400)
 N_SEEDS = 10
 PRIMARY = "3"
-ALPHA_BONF = 0.05 / len(K_GRID)
+ALPHA_BONF = 0.05 / len(K_GRID)   # pre-declared share for seven grid points; six k > 0 are tested
 N_BOOT = 2000
 BOOT_SEED = 221
+N_SEALED_LOADS = 2                  # LiveCodeBench train (labels) and test (eval)
+REFIT_ATOL = 1e-9
 
 args = sys.argv[1:]
 pos = [a for a in args if not a.startswith("--")]
@@ -50,7 +54,9 @@ POOL = tuple(D.SELECTION_POOL)
 A_DIR = D.ROOT / "results" / "rq2" / family
 A_PRED = A_DIR / "predictions_rq2_transfer__code.csv"
 A_CUT = A_DIR / "cutoffs_rq2_transfer.json"
+A_RESULTS = A_DIR / "final_results_rq2.json"
 AUDIT_DIR = A_DIR / "b_fewshot"
+READ_TAG = f"final:rq2_b:{family}:"
 OUT = D.ROOT / "results" / ("rq2_dryrun" if DRY else "rq2") / family / "b_fewshot"
 RESULT_FILE = OUT / "final_results_rq2_b.json"
 dev_path = D.ROOT / "results" / "rq2_dev_selection" / family / "summary.json"
@@ -66,8 +72,27 @@ def by_qid(tab: D.Table, rows: list[dict]) -> dict[str, int]:
 
 def take_qids(tab: D.Table, rows: list[dict], qids: list[str]) -> tuple[D.Table, list[dict]]:
     ix = by_qid(tab, rows)
-    idx = np.array([ix[q] for q in qids if q in ix], dtype=int)
+    missing = [q for q in qids if q not in ix]
+    if missing:
+        sys.exit(f"{len(missing)} frozen qids are not in the loaded table (e.g. {missing[0]})")
+    idx = np.array([ix[q] for q in qids], dtype=int)
     return tab.take(idx), [rows[i] for i in idx]
+
+
+def b_sealed_reads() -> tuple[list[str], list[str]]:
+    """All sealed reads in this machine's access log, and those made for workstream B."""
+    lines = S.ACCESS_LOG.read_text().splitlines() if S.ACCESS_LOG.exists() else []
+    sealed = [ln for ln in lines if "unlock_final=True" in ln]
+    return sealed, [ln for ln in sealed if ln.split("\t")[1].startswith(READ_TAG)]
+
+
+def reading(m: dict, a: float) -> dict:
+    """The reading rule of PROTOCOL section 8 (as in A), on one router's eval-set bootstrap."""
+    loss, lo = m["accuracy_loss_pp"], m["bootstrap"]["accuracy_loss_pp_ci95"][0]
+    slo = m["bootstrap"]["gross_savings_pct_ci95"][0]
+    within = loss <= a + 1e-9
+    acc = "within the target" if within else ("clearly exceeded" if lo > a + 1e-9 else "exceeded, not clearly")
+    return dict(accuracy=acc, savings="clear savings" if slo > 0 else "no clear savings", holds=bool(within and slo > 0))
 
 
 def concat_tables(a: D.Table, b: D.Table) -> D.Table:
@@ -110,6 +135,7 @@ def score_cutoffs(gain: np.ndarray, cutoffs: dict, tab: D.Table, man: dict) -> d
         m["cutoff"] = float(c["cutoff"])
         m["within_allowance"] = bool(m["accuracy_loss_pp"] <= float(a) + 1e-9)
         m["bootstrap"] = P.bootstrap(d, tab.outcomes, groups=groups)
+        m["reading"] = reading(m, float(a))
         out[a] = m
     return out
 
@@ -122,6 +148,7 @@ def brief(m: dict) -> dict:
         within_allowance=m["within_allowance"],
         gross_savings_pct_ci95=m["bootstrap"]["gross_savings_pct_ci95"],
         accuracy_loss_pp_ci95=m["bootstrap"]["accuracy_loss_pp_ci95"],
+        reading=m["reading"],
     )
 
 
@@ -136,6 +163,18 @@ def one_sided_t_upper(xs: list[float], alpha: float) -> float:
         return mean
     tcrit = float(stats.t.ppf(1 - alpha, df=n - 1))
     return mean + tcrit * se
+
+
+def one_sided_t_lower(xs: list[float], alpha: float) -> float:
+    return -one_sided_t_upper([-float(v) for v in xs], alpha)
+
+
+def t_interval_95(xs: list[float]) -> list[float]:
+    x = np.asarray(xs, dtype=float)
+    if len(x) < 2:
+        return [float(x[0]), float(x[0])]
+    h = float(stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x)))
+    return [float(x.mean()) - h, float(x.mean()) + h]
 
 
 def cluster_bootstrap_mean_loss(seed_decisions: list[np.ndarray], tab: D.Table, man: dict,
@@ -173,10 +212,13 @@ if PLAN:
         for line in f:
             a_qids.add(line.split(",", 1)[0])
     missing = sorted(set(ev["qids"]) - a_qids)
+    audit = load_json(AUDIT_DIR / "overlap_audit.json")
+    _, prior_b = b_sealed_reads()
     print("RQ2 workstream B preflight (few-shot adaptation on LiveCodeBench)")
     print(f"  label pool (LCB train): {lab['n']}  (frozen; expect 633)")
     print(f"  eval (LCB test):        {ev['n']}  (frozen; expect 211)")
-    print(f"  LCB val unused:         211")
+    print(f"  LCB val unused:         {audit['frozen_sets']['lcb_val_unused_n']}")
+    print(f"  B sealed reads already on record: {len(prior_b)}")
     print(f"  k grid (full, no shrink): {list(K_GRID)}  seeds: {N_SEEDS}")
     print(f"  max k vs label pool:    {max(K_GRID)} <= {lab['n']}: {max(K_GRID) <= lab['n']}")
     print(f"  A predictions: {A_PRED.relative_to(D.ROOT)} (n={len(a_qids)})")
@@ -194,6 +236,9 @@ if PLAN:
 
 if UNLOCK and RESULT_FILE.exists():
     sys.exit(f"{RESULT_FILE.relative_to(D.ROOT)} already exists: B unlock runs once. Do not delete to rerun.")
+if UNLOCK and b_sealed_reads()[1]:
+    sys.exit(f"logs/data_access.log already holds a B sealed read ({READ_TAG}...): B unlock runs once, "
+             "including after a crash. Do not rerun without a protocol deviation entry.")
 if not dev_path.exists():
     sys.exit(f"missing {dev_path.relative_to(D.ROOT)}: run scripts/05_dev_compare.py {family} --source-pool")
 if not A_PRED.exists() or not A_CUT.exists():
@@ -212,7 +257,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 if DRY:
     # Source-pool rehearsal only. GPQA stands in for coding; no holdout/LCB loads.
     tab, folds = S.load_selection_dev(f"rq2_b_dry_run:{family}")
-    rows_by = {r["qid"]: r for r in D.read_paired() if r["qid"] in set(tab.qid)}
+    keep = set(tab.qid)
+    rows_by = {r["qid"]: r for r in D.read_paired() if r["qid"] in keep}
     rows = [rows_by[q] for q in tab.qid]
     fold = {q: int(f) for q, f in zip(tab.qid, folds)}
     tr_tab, tr_rows = take_qids(tab, rows, [q for q in tab.qid if fold[q] <= 2 and rows_by[q]["benchmark"] != "gpqa"])
@@ -236,9 +282,24 @@ if DRY:
     lab_tab, lab_rows = take_qids(tab, rows, label_pool)
     ev_tab, ev_rows = take_qids(tab, rows, eval_qids)
     k_grid = [k for k in K_GRID if k == 0 or k <= len(label_pool)]
+    a_published = None                      # no published A result for the stand-in
 else:
     label_pool = load_json(AUDIT_DIR / "label_pool_qids.json")["qids"]
     eval_qids = load_json(AUDIT_DIR / "eval_qids.json")["qids"]
+    # Everything that needs no outcome is loaded and checked before the two sealed reads.
+    a_gain_map = read_a_gains(A_PRED)
+    a_cutoffs = load_json(A_CUT)
+    a_published = load_json(A_RESULTS)["analyses"]["transfer_router_vs_rq1_router"]["by_target"]["code"]
+    planned = {sp: {r["qid"] for r in S._select(D.read_paired(), man, (sp,), ("livecodebench",), False, None)}
+               for sp in ("train", "test")}      # the rows load_rows will return; qids only
+    problems = [f"{name}: {len(set(qs) - planned[sp])} qids would not load"
+                for name, qs, sp in (("label pool", label_pool, "train"), ("eval", eval_qids, "test"))
+                if set(qs) - planned[sp]]
+    problems += [f"A's saved predictions miss {n} label-pool or eval qids"
+                 for n in [len(set(label_pool + eval_qids) - set(a_gain_map))] if n]
+    if problems:
+        sys.exit("stopped before any sealed read: " + "; ".join(problems))
+    k_grid = list(K_GRID)
     tag = f"final:rq2_b:{family}"
     tr_tab, tr_rows = S.load_rows(f"{tag}:source_train", splits=("train",), benchmarks=POOL,
                                   exclude=lambda r: not S.in_source_pool(r))
@@ -248,10 +309,6 @@ else:
     lcb_te = S.load_rows(f"{tag}:lcb_test", splits=("test",), benchmarks=("livecodebench",), unlock_final=True)
     lab_tab, lab_rows = take_qids(lcb_tr[0], lcb_tr[1], label_pool)
     ev_tab, ev_rows = take_qids(lcb_te[0], lcb_te[1], eval_qids)
-    assert len(lab_tab) == len(label_pool) and len(ev_tab) == len(eval_qids)
-    a_gain_map = read_a_gains(A_PRED)
-    a_cutoffs = load_json(A_CUT)
-    k_grid = list(K_GRID)
 
 # ---------------------------------------------------------------------------------------------
 # Run arms
@@ -265,7 +322,7 @@ results = dict(
     protocol_sha256=runlog.protocol_sha256(),
     env=runlog.env_info(),
     design=dict(
-        protocol="docs/PROTOCOL.md section 8, log entry 25",
+        protocol="docs/PROTOCOL.md section 8, log entries 25 and 26",
         rehearsal=DRY,
         k_grid=list(k_grid),
         n_seeds=N_SEEDS,
@@ -284,8 +341,34 @@ results["arms"]["k0"] = dict(
     n_eval=len(ev_tab),
     allowances={a: brief(m) for a, m in m0.items()},
 )
-print(f"[k=0] eval n={len(ev_tab)} | 3 pp: savings {m0[PRIMARY]['gross_savings_pct']:.2f}% "
+print(f"[k=0] eval n={len(ev_tab)} | {PRIMARY} pp: savings {m0[PRIMARY]['gross_savings_pct']:.2f}% "
       f"loss {m0[PRIMARY]['accuracy_loss_pp']:.2f} pp", flush=True)
+
+# Cross-checks, recorded and never fatal (a mismatch is reported, not hidden).
+# (a) k=0 must reproduce A's published result on the same test questions.
+checks = {}
+if a_published is not None:
+    same_n = int(a_published["n"]) == len(ev_tab)
+    diffs = {}
+    for a, m in m0.items():
+        pub = a_published["by_allowance"][a]["first"]
+        diffs[a] = max(abs(m["gross_savings_pct"] - pub["gross_savings_pct"]),
+                       abs(m["accuracy_loss_pp"] - pub["accuracy_loss_pp"]),
+                       abs(100 * m["cheap_fraction"] - 100 * pub["sent_to_flash"]))
+    checks["k0_matches_A_published"] = dict(same_n=same_n, max_abs_diff_by_allowance=diffs,
+                                            match=bool(same_n and max(diffs.values()) < 1e-6))
+else:
+    checks["k0_matches_A_published"] = dict(note="rehearsal: no published A result for the stand-in")
+# (b) a refit on source training questions alone must reproduce A's saved gains, so the
+#     retrain arm starts from A's router.
+ref = registry.make(family, config).fit(tr_tab.prompts, tr_tab.outcomes.y, va_tab.prompts, va_tab.outcomes.y)
+both = np.concatenate([lab_tab.prompts, ev_tab.prompts])
+diff = float(np.max(np.abs(ref.predict_gain(both) - np.concatenate([gains_for(lab_tab, a_gain_map), g_eval_a]))))
+ref.release()
+checks["source_refit_matches_A_gains"] = dict(max_abs_diff=diff, atol=REFIT_ATOL, match=bool(diff <= REFIT_ATOL))
+results["cross_checks"] = checks
+print(f"[checks] k=0 vs A published: {checks['k0_matches_A_published'].get('match', 'n/a')}  "
+      f"source refit vs A gains: {checks['source_refit_matches_A_gains']['match']} (max diff {diff:.2e})", flush=True)
 
 # Nested seeds for k>0
 retune_curves = {a: {k: [] for k in k_grid if k > 0} for a in P.KEYS}
@@ -346,8 +429,13 @@ def aggregate(curves_for_allowance: dict) -> dict:
             seed_accuracy_loss_pp=losses,
             seed_gross_savings_pct=savs,
             t_upper_loss_bonferroni=one_sided_t_upper(losses, ALPHA_BONF),
-            t_interval_loss_95=[float(np.mean(losses) - stats.t.ppf(0.975, len(losses) - 1) * np.std(losses, ddof=1) / np.sqrt(len(losses))),
-                                float(np.mean(losses) + stats.t.ppf(0.975, len(losses) - 1) * np.std(losses, ddof=1) / np.sqrt(len(losses)))] if len(losses) > 1 else [float(losses[0]), float(losses[0])],
+            t_lower_savings_bonferroni=one_sided_t_lower(savs, ALPHA_BONF),
+            t_interval_loss_95=t_interval_95(losses),
+            t_interval_savings_95=t_interval_95(savs),
+            # the section 8 reading of each seed's router (its own eval-set bootstrap)
+            n_seeds_within_target=sum(r["reading"]["accuracy"] == "within the target" for r in runs),
+            n_seeds_clear_savings=sum(r["reading"]["savings"] == "clear savings" for r in runs),
+            n_seeds_holds=sum(r["reading"]["holds"] for r in runs),
         )
     return out
 
@@ -355,19 +443,26 @@ def aggregate(curves_for_allowance: dict) -> dict:
 retune_agg = {a: aggregate(retune_curves[a]) for a in P.KEYS}
 retrain_agg = {a: aggregate(retrain_curves[a]) for a in P.KEYS}
 
+# Success needs both: loss within the target AND savings above zero (section 8 reading rule;
+# a router that sends every question to GPT-5 loses nothing but saves nothing).
 selected_k = None
 for k in k_grid:
     if k == 0:
         continue
-    up = retrain_agg[PRIMARY][str(k)]["t_upper_loss_bonferroni"]
-    if up <= float(PRIMARY) + 1e-9:
+    row = retrain_agg[PRIMARY][str(k)]
+    if row["t_upper_loss_bonferroni"] <= float(PRIMARY) + 1e-9 and row["t_lower_savings_bonferroni"] > 0:
         selected_k = k
         break
 
+n_k_tested = len([k for k in k_grid if k > 0])
 success = dict(
-    rule="smallest k with Bonferroni one-sided t upper bound on mean retrain loss <= 3 pp",
+    rule=(f"smallest k > 0 whose Bonferroni one-sided t bounds across seeds show mean retrain loss "
+          f"<= {PRIMARY} pp and mean retrain savings > 0"),
     alpha_individual=ALPHA_BONF,
     m_comparisons=len(K_GRID),
+    n_k_tested=n_k_tested,
+    alpha_note=(f"alpha = 0.05/{len(K_GRID)} as pre-declared for the seven grid points; {n_k_tested} values "
+                "of k > 0 are tested, so the bound is slightly conservative"),
     selected_k=selected_k,
     message=("not within tested range" if selected_k is None else f"selected k={selected_k}"),
 )
@@ -377,17 +472,19 @@ k0_dec = P.route_strong(g_eval_a, float(a_cutoffs[PRIMARY]["cutoff"]))
 boot = {}
 boot_k0 = cluster_bootstrap_mean_loss([k0_dec], ev_tab, man)
 boot["k0"] = dict(
-    mean_loss_pp=float(np.mean(boot_k0)),
+    loss_pp=float(m0[PRIMARY]["accuracy_loss_pp"]),
+    bootstrap_replicate_mean_loss_pp=float(np.mean(boot_k0)),
     ci95=[float(np.quantile(boot_k0, 0.025)), float(np.quantile(boot_k0, 0.975))],
-    note="cluster bootstrap of loss for A's frozen decisions on B eval (one decision vector)",
+    note="A's frozen decisions on the B eval set (one decision vector)",
 )
 if selected_k is not None:
     boot_sel = cluster_bootstrap_mean_loss(retrain_decisions_primary[selected_k], ev_tab, man)
     boot["retrain_selected_k"] = dict(
         k=selected_k,
-        mean_loss_pp=float(np.mean(boot_sel)),
+        loss_pp=float(retrain_agg[PRIMARY][str(selected_k)]["mean_accuracy_loss_pp"]),
+        bootstrap_replicate_mean_loss_pp=float(np.mean(boot_sel)),
         ci95=[float(np.quantile(boot_sel, 0.025)), float(np.quantile(boot_sel, 0.975))],
-        note="cluster bootstrap of ten-seed mean retrain loss at selected k",
+        note="ten-seed mean retrain loss at the selected k",
     )
 
 results["arms"]["retune_only"] = dict(
@@ -410,16 +507,21 @@ if not DRY:
         eval_sha256=D.sha256_file(AUDIT_DIR / "eval_qids.json"),
         a_predictions_sha256=D.sha256_file(A_PRED),
         a_cutoffs_sha256=D.sha256_file(A_CUT),
+        a_results_sha256=D.sha256_file(A_RESULTS),
     )
-    results["test_reads"] = dict(
-        note="sealed LCB train+test reads for labelling and eval; A's artifacts were only read",
-    )
+# Copy this run's sealed reads into the result file, so the record travels with the results
+# (logs/ is not published). In a rehearsal there are none, and the lists stay empty.
+sealed, mine = b_sealed_reads()
+this_run = mine[-N_SEALED_LOADS:] if UNLOCK else []
+results["sealed_reads"] = dict(this_run=this_run, earlier_rq2_b_reads_on_this_machine=mine[:len(mine) - len(this_run)],
+                               other_sealed_reads_on_this_machine=len(sealed) - len(mine))
 
 RESULT_FILE.write_text(json.dumps(results, indent=2) + "\n")
 (OUT / "cutoffs_rq2_b_k0_from_A.json").write_text(json.dumps(a_cutoffs, indent=2) + "\n")
 print(f"wrote {RESULT_FILE.relative_to(D.ROOT)}")
 print(f"success: {success['message']}")
 if selected_k is not None:
-    print(f"  retrain k={selected_k}: mean loss "
-          f"{retrain_agg[PRIMARY][str(selected_k)]['mean_accuracy_loss_pp']:.2f} pp, "
-          f"Bonferroni upper {retrain_agg[PRIMARY][str(selected_k)]['t_upper_loss_bonferroni']:.2f}")
+    row = retrain_agg[PRIMARY][str(selected_k)]
+    print(f"  retrain k={selected_k}: mean loss {row['mean_accuracy_loss_pp']:.2f} pp "
+          f"(Bonferroni upper {row['t_upper_loss_bonferroni']:.2f}), mean savings {row['mean_gross_savings_pct']:.1f}% "
+          f"(Bonferroni lower {row['t_lower_savings_bonferroni']:.1f})")
