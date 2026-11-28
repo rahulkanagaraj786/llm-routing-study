@@ -286,7 +286,7 @@ scored a second time on the locked test split with the 499 repaired HLE rows adm
 Also reported for RQ1, from the same frozen decisions: the within-benchmark shuffle
 diagnostic and the workload-mix sensitivity check (both defined in section 9).
 
-## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B run 2026-11-28: log entries 23–27)
+## 8. Transfer to held-out benchmarks, RQ2 (A and A2 run 2026-11-26; B run 2026-11-28; C and C2 designed 2026-11-28: log entries 23–28)
 
 > **Settled for workstreams A and A2 on 2026-11-26 (log entry 23).** This replaces the
 > on-hold note of 2026-11-16. It was written and committed before any RQ2 router was
@@ -298,6 +298,9 @@ diagnostic and the workload-mix sensitivity check (both defined in section 9).
 > **Workstream B designed on 2026-11-27 (log entry 25) and amended on review on 2026-11-28
 > (log entry 26), both before any B sealed read; run once on 2026-11-28 (log entry 27).**
 > B's own outputs go under `results/rq2/logistic/b_fewshot/`; A's files are only read.
+
+> **Workstreams C and C2 designed on 2026-11-28 (log entry 28), before any C sealed read.**
+> Their outputs go under `results/rq2/logistic/c_shift/`; A's files are only read.
 
 Claim being tested: transfer to held-out coding and math benchmarks, and to HLE. The claim
 is about benchmarks the router never saw, not about training data free of related
@@ -557,6 +560,99 @@ result file, as A does. Output: `results/rq2/logistic/b_fewshot/` (dry-run twin 
 Out of scope for this run: retrain+retune as a third arm; math/HLE few-shot curves; other
 model families; changing A's published results.
 
+### Workstreams C and C2: shifting workloads, warning signs that need no labels, and a fall-back rule (designed 2026-11-28; not yet run)
+
+Owner: Priyanka. At the team's request, Rahul designed and ran both on 2026-11-28 (log
+entry 28). Both use A's frozen router as it stands: its saved predicted gains
+(`results/rq2/logistic/predictions_rq2_transfer__*.csv`) and its saved cutoffs
+(`cutoffs_rq2_transfer.json`). Nothing is refitted for scoring and no cutoff is re-chosen
+(that is B). The primary RQ2 result remains A's.
+
+**What was known before C and C2.**
+- *Planned before A's run* (team plan, 2026-11-26): mixes of the source test questions with
+  10%, 25% and 50% coding questions over several random draws; four signals that need no
+  labels (average predicted gain, share sent to Flash, unseen-word rate, prompt length);
+  C2's score (the unseen-word rate) and threshold (the most unusual 5% of source validation
+  questions).
+- *Known when this design was written:* A's and B's results. The average predicted gain and
+  the share sent to Flash are functions of A's published gains and cutoffs, so their values
+  and alarm rates on any mix can be computed without outcomes (they had not been). The
+  length of coding prompts is known to be far above the training range (A's post-hoc check).
+  The expected batch loss at a coding share `s` follows from A's set-level results,
+  (1 − `s`) × 2.42 + `s` × 26.45 points at 3 points, which crosses 3 points near
+  `s` = 2.4%. The unseen-word rate had not been computed on any target set.
+- *Added now, with that knowledge:* batches of 200, 1,000 batches per share, 2,000
+  calibration batches, two-sided alarm bounds, the shares 2.5%, 5% and 100% (the low shares
+  because of the 2.4% crossing), math and HLE as C2 sets, the C headline and C2's success
+  rule below, and computing everything that needs no outcome before the sealed reads.
+
+**Scored sets** (the same questions A scored; A's saved gains cover all of them): source
+test (1,406), LiveCodeBench (1,055, all splits), math (AIME and LiveMathBench, 175), HLE
+(1,631).
+
+**Unseen-word rate (per question).** The prompt is lowercased and split into words by the
+router's own tokenizer (runs of two or more word characters, as in `TextFeatures`). The rate
+is the share of those words that are not single-word entries of the router's 12,000-term
+vocabulary; a prompt with no words has rate 0. The vocabulary comes from a refit of A's
+router on the source training questions, which must reproduce A's saved gains on all four
+sets (checked and recorded, to 1e-9).
+
+**C: workloads that shift.**
+- Batches of 200 questions: a share `s` of LiveCodeBench questions and 1 − `s` of source test
+  questions, drawn without replacement within a batch, for `s` in {0, 2.5%, 5%, 10%, 25%,
+  50%, 100%}; 1,000 batches per share; seed 221. `s` = 0 is the unshifted baseline.
+- Four signals per batch, none of which uses an answer: (1) the average predicted gain;
+  (2) the share sent to Flash at A's 3-point cutoff; (3) the average unseen-word rate;
+  (4) the average log word count, `log(1 + words)`, the router's own length statistic.
+- Alarm bounds, from source data only: 2,000 batches of 200 drawn from the 1,430 source
+  validation questions (seed 221), and for each signal the 0.5th and 99.5th percentiles of
+  those batches. A batch raises a signal's alarm if it falls outside them (about 1% false
+  alarms per signal); the combined alarm is raised if any of the four is.
+- Reported for each share: the mean and the middle 95% of batch loss and savings at the
+  3-point target (A's cutoff); the share of batches above 3 points; each signal's mean and
+  alarm rate; the combined alarm rate. At `s` = 0 the alarm rate is the false-alarm rate on
+  familiar batches that were not used for calibration, and the share above 3 points is what
+  sampling alone gives.
+- C headline (declared now): at the smallest tested share whose mean batch loss exceeds 3
+  points (2.5% is expected from A's numbers), the share of batches each signal flags, and
+  the combined alarm rate. Also, for each signal, the smallest tested share at which it flags
+  at least 90% of batches.
+
+**C2: send unfamiliar questions to GPT-5.**
+- A question is unfamiliar if its unseen-word rate is strictly above the 95th percentile of
+  the rate on the 1,430 source validation questions (the share actually flagged there is
+  reported; ties can push it below 5%). Unfamiliar questions go to GPT-5; all others follow
+  A's decision at the given target level.
+- Scored on the four sets at every target level, with the reading rule of this section
+  (bootstrap over duplicate groups, 2,000 draws, seed 221) and paired intervals for guarded
+  minus unguarded (savings given up, loss avoided); and on the C batches at the 3-point
+  target.
+- C2 counts as working (declared now) if all three hold at the 3-point target: (a) on
+  LiveCodeBench, the guarded loss is within the target; (b) on the source test, the guarded
+  router holds under the reading rule (within the target, clear savings); (c) on the
+  25%-coding batches, the guarded mean loss is within the target and the mean savings are
+  above zero. If the rule flags (nearly) every coding question, (a) reads "within the
+  target, no clear savings": that counts as protection, not as savings.
+
+**Running C and C2.** `rq2/run_rq2_shift.py` with `--plan`, `--dry-run` and
+`--unlock-final`; tables and figures from `rq2/report_rq2_c.py`. The run records its
+environment before loading any data. Phase 1 needs no outcome: it loads the source training
+and validation questions (not sealed), refits A's router, reads the prompts of the four
+scored sets as text only (one access-log line), checks the refit against A's saved gains,
+computes the scores, the threshold, the alarm bounds, the batches and their signals and
+alarms, and writes them to `label_free_rq2_c.json`, `scores_rq2_c__<set>.csv` and
+`batches_rq2_c.csv` before any outcome is read. Phase 2 makes the four sealed reads (the
+outcomes of the four sets; purpose `final:rq2_c:<model>:`) and scores loss and savings. The
+unlock refuses if its result file exists or a C sealed read is already on record, and it
+copies its sealed-read lines into the result file. The rehearsal uses source-pool
+development questions only (folds 0–2 to fit, fold 3 as validation, fold 4 as the familiar
+set, GPQA as the new kind, batches of 80) and reads no sealed row. Output:
+`results/rq2/logistic/c_shift/` (rehearsal: `results/rq2_dryrun/logistic/c_shift/`).
+Results write-up: `docs/RQ2_RESULTS.md`.
+
+Out of scope: other signals or thresholds, a batch-level fall-back (sending a whole batch to
+GPT-5 when it raises an alarm), mixes with math or HLE, and refitting or re-tuning the router.
+
 ## 9. Metrics and uncertainty
 
 - Accuracy = mean selected correctness. Cost = sum of selected recorded costs.
@@ -613,7 +709,7 @@ Status (2026-11-28): each of the three routers has been evaluated once on the lo
 split (log entries 10, 17 and 18), and logistic regression is the primary model (log
 entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and run once
 (log entry 24). Workstream B was designed (log entries 25 and 26) and run once (log entry
-27); C and C2 are not yet designed.
+27). Workstreams C and C2 were designed (log entry 28) and are not yet run.
 
 ## Deviation log
 
@@ -903,3 +999,16 @@ entry 19). RQ2 workstreams A and A2 were designed (section 8, log entry 23) and 
     meets the success rule. From `k` = 100 the loss bound is met, but the savings bound is
     below zero at every `k`: the retrained router sends almost every coding question to
     GPT-5. Nothing about the design, the question sets or the code changed after the run.
+
+28. 2026-11-28, RQ2 workstreams C and C2 design. Written into section 8, and committed with
+    its scripts after a rehearsal, before any C sealed read. C and C2 are Priyanka's
+    workstreams; at the team's request Rahul designed and ran them, which departs from the
+    note at the top of section 8 that each owner adds their own design. C: 200-question
+    batches of source test and LiveCodeBench questions at seven coding shares, four signals
+    that need no labels, two-sided alarm bounds from source validation batches, and a
+    headline at the smallest share whose mean batch loss exceeds 3 points. C2: questions
+    whose unseen-word rate is above the 95th percentile of source validation go to GPT-5,
+    with a success rule declared in advance. Everything that needs no outcome is computed
+    and written before the four sealed reads. Which parts were planned before A's run and
+    which were added after A's and B's results is listed in the section ("What was known
+    before C and C2").
