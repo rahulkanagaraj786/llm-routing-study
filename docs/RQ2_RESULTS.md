@@ -73,7 +73,7 @@ in `results/rq2/logistic/c_shift/report/tables.md`.
 - **Warning signs without answers come too late (C).** In batches of 200 familiar
   questions with coding questions mixed in, the router's loss passes 3 points at a 2.5%
   coding share (5 questions in 200). There, four signals that need no answers flag only 2
-  to 5% of batches, against 1 to 3% false alarms. The router's average predicted gain and the
+  to 5% of batches, against 1 to 3.4% false alarms. The router's average predicted gain and the
   prompt length flag most batches from 10% coding, and every signal but one flags at least
   90% of batches from 25% coding, by which point 8.5 points are lost. Meanwhile the bill
   *falls* as coding comes in, so a cost dashboard would read the shift as good news.
@@ -360,6 +360,10 @@ flags at least 90% of batches only from 25% coding (50% for the unseen-word rate
 - *The bill moves the wrong way.* Savings rise from 28.9% to 46.6% as coding grows from 0 to
   10%, because every coding question goes to the cheap model. Judged by cost alone, the
   router looks better as it gets worse.
+- *False alarms are close to plan.* At 0% coding, three signals give about 1% false alarms,
+  as designed. The unseen-word rate gives 3.4%, because the test questions use slightly more
+  unseen words than the validation questions its bound was set on (0.161 against 0.157 on
+  average). Any of the four gives 6.1%.
 - *Even without any shift, small batches are noisy.* At 0% coding, 29.5% of batches already
   land above 3 points by chance, so checking accuracy batch by batch would also be noisy.
 

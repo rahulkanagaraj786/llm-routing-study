@@ -39,6 +39,18 @@ A's router at the 3-point target. Loss and savings: mean over batches (middle 95
 | 50% | 100 | 14.56 (9.50 to 19.50) | 100.0% | 76.6 (70.5 to 81.8) | 100.0% | 100.0% | 91.2% | 100.0% | 100.0% |
 | 100% | 200 | 26.60 (20.99 to 32.00) | 100.0% | 88.8 (85.8 to 91.7) | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
 
+Each signal's mean over batches, by share (middle 95% of batches in brackets):
+
+| Share | Average predicted gain | Share sent to Flash (3-point cutoff) | Unseen-word rate | Prompt length (log words) |
+|---:|---:|---:|---:|---:|
+| 0% | 0.138 (0.129 to 0.148) | 0.398 (0.340 to 0.460) | 0.161 (0.148 to 0.174) | 3.599 (3.470 to 3.735) |
+| 2.5% | 0.134 (0.125 to 0.143) | 0.416 (0.355 to 0.475) | 0.162 (0.149 to 0.175) | 3.657 (3.522 to 3.794) |
+| 5% | 0.130 (0.120 to 0.139) | 0.428 (0.365 to 0.485) | 0.163 (0.150 to 0.176) | 3.711 (3.584 to 3.845) |
+| 10% | 0.121 (0.112 to 0.131) | 0.459 (0.395 to 0.525) | 0.165 (0.153 to 0.178) | 3.818 (3.681 to 3.949) |
+| 25% | 0.095 (0.086 to 0.104) | 0.549 (0.495 to 0.605) | 0.171 (0.159 to 0.184) | 4.153 (4.028 to 4.280) |
+| 50% | 0.052 (0.045 to 0.060) | 0.699 (0.655 to 0.750) | 0.181 (0.170 to 0.192) | 4.708 (4.604 to 4.810) |
+| 100% | -0.034 (-0.036 to -0.033) | 1.000 (1.000 to 1.000) | 0.201 (0.194 to 0.207) | 5.820 (5.779 to 5.863) |
+
 ### C headline
 
 The mean batch loss first exceeds 3 points at a **2.5%** share. There, the share of batches flagged (false alarms at 0% in brackets):

@@ -116,6 +116,14 @@ for s in SHARES:
       f"{100 * a['share_of_batches_above_target']:.1f}% | {a['savings_pct']['mean']:.1f} ({ci(a['savings_pct']['middle95'], 1)}) | "
       + " | ".join(f"{100 * al[k]:.1f}%" for k in (*SIGNALS, "any")) + " |")
 w("")
+w("Each signal's mean over batches, by share (middle 95% of batches in brackets):\n")
+w("| Share | " + " | ".join(SIG_NAME[k] for k in SIGNALS) + " |")
+w("|---:|" + "---:|" * len(SIGNALS))
+for s in SHARES:
+    sg = LF["by_share"][s]["signals"]
+    w(f"| {pct(s)} | " + " | ".join(f"{sg[k]['mean']:.3f} ({sg[k]['middle95'][0]:.3f} to {sg[k]['middle95'][1]:.3f})"
+                                    for k in SIGNALS) + " |")
+w("")
 H = R["c_headline"]
 w("### C headline\n")
 if H["share"] is None:

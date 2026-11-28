@@ -1026,6 +1026,8 @@ planned RQ2 workstream has now been run.
     mean batch loss passes 3 points at a 2.5% coding share, where the signals flag 1.8 to
     4.8% of batches; C2 flags 0.9% of coding questions and fails its success rule (criteria
     a and c). Added after the results were known: a check that recomputed the unseen-word
-    rate of two prompts (text only; both matched), and the explanation in
-    `docs/RQ2_RESULTS.md` of why the rate misses coding, from the saved per-question scores.
+    rate of two prompts (text only; both matched); the explanation in `docs/RQ2_RESULTS.md`
+    of why the rate misses coding, from the saved per-question scores; and a table of each
+    signal's mean by share in `rq2/report_rq2_c.py`, which the design listed but the first
+    report left out (it reads numbers already in the result file; none changed).
     Nothing about the design, the thresholds or the code changed after the run.
