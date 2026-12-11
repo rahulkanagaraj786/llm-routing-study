@@ -84,6 +84,7 @@ python tests/test_policy.py && python tests/test_guards.py && python tests/test_
 python scripts/00_audit.py         # results/audit/data_audit.json      (docs/DATA_AUDIT.md)
 python scripts/03_token_audit.py   # results/audit/token_lengths.json   (downloads the ModernBERT tokenizer)
 python scripts/10_eda.py           # results/eda/                       (docs/EDA.md)
+python scripts/12_report_figures.py  # results/report_figures/        (figures in the final report)
 ```
 
 ### 5. RQ1: development comparison and model choice
@@ -194,7 +195,7 @@ src/router/          shared library: data loading, guarded splits, routing polic
 scripts/             numbered in run order: 00 audit, 01 build data, 02 splits (frozen),
                      03 token audit, 05 development comparison, 06 model choice,
                      07 RQ1 final evaluation, 08 development figure, 09 RQ1 report, 10 EDA,
-                     11 development diagnostics
+                     11 development diagnostics, 12 report figures
 rq2/                 RQ2 runners, reports and checks (see rq2/README.md)
 notebooks/           encoder.ipynb: the encoder's runs on a Colab GPU
 tests/               checks for the evaluation code and the data guards
